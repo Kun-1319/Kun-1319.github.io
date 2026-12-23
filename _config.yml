@@ -16,6 +16,7 @@ header_pages:
   - ctfhub.md
   - pikachu.md
   - sqli-labs.md
+  - upload-lab.md
   - extracurricular.md
 
 # 隐藏 Minima 默认的页脚描述

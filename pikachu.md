@@ -1,6 +1,6 @@
 ---
 layout: collection
-title: 皮卡丘
+title: pikachu
 category: Pikachu
 eyebrow: PIKACHU
 description: Web安全 · 漏洞原理 · 修复验证

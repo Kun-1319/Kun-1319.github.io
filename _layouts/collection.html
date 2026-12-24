@@ -1,7 +1,19 @@
 ---
 layout: default
 ---
-<section class="container collection-header"><a class="back-link" href="{{ '/blog/' | relative_url }}">← 首页</a><p class="eyebrow">{{ page.eyebrow | default: 'ARTICLES' | escape }}</p><h1>{{ page.title | escape }}<span class="heading-dot">.</span></h1>{% if page.description %}<p class="page-description">{{ page.description | escape }}</p>{% endif %}</section>
+<section class="container collection-header" data-channel="{{ page.category | escape }}">
+  <div class="channel-copy">
+    <a class="back-link" href="{{ '/blog/' | relative_url }}">← 首页</a>
+    <p class="eyebrow">{{ page.eyebrow | default: 'ARTICLES' | escape }}</p>
+    <h1>{{ page.title | escape }}<span class="heading-dot">.</span></h1>
+    {% if page.description %}<p class="page-description">{{ page.description | escape }}</p>{% endif %}
+  </div>
+  {% if page.category %}
+  <a class="film-print" href="{{ '/blog/' | relative_url }}" aria-label="返回胶片画廊" hidden>
+    <canvas aria-hidden="true"></canvas>
+  </a>
+  {% endif %}
+</section>
 <section class="container archive-section" data-archive>
   {% if page.category %}{% assign collection_posts = site.posts | where_exp: 'post', 'post.categories contains page.category' %}{% else %}{% assign collection_posts = site.posts %}{% endif %}
   <div class="archive-controls" hidden>

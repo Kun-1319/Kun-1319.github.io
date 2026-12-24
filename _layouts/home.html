@@ -1,23 +1,30 @@
 ---
 layout: default
 ---
+<div class="edit-stage">
 <section class="hero container" aria-labelledby="hero-title">
   <div class="hero-copy">
-    <p class="eyebrow"><span class="status-dot" aria-hidden="true"></span> 信息安全 / CTF</p>
     <h1 id="hero-title">Kun<span>.</span></h1>
     <p class="hero-name">我是{{ site.author | escape }}。</p>
     <p class="hero-description">北京联合大学 · 信息安全专业</p>
-    <div class="hero-actions"><a class="button button-primary" href="#latest">浏览文章 <span aria-hidden="true">↗</span></a><a class="text-link" href="https://github.com/{{ site.github_username | escape }}">GitHub <span aria-hidden="true">↗</span></a></div>
   </div>
-  <div class="hero-visual">
-    <div class="particle-stage" role="img" aria-label="粒子文字：CTF，下一行 Kun"><div class="particle-line" data-text="CTF" aria-hidden="true"><span class="particle-static">CTF</span><canvas></canvas></div><div class="particle-line" data-text="Kun" aria-hidden="true"><span class="particle-static">Kun</span><canvas></canvas></div></div>
-    <div class="visual-controls" hidden><button class="particle-replay" type="button">重新聚合 <span aria-hidden="true">↻</span></button><button class="particle-pause" type="button" aria-label="暂停粒子动画" aria-pressed="false">暂停</button></div>
-    <span class="visual-index" aria-hidden="true">01 — PARTICLES</span>
+  <div class="scene">
+    <span class="still" aria-hidden="true">CTF<br>Kun</span>
+    <canvas id="art" aria-hidden="true"></canvas>
+    <div class="scene-controls" hidden>
+      <button type="button" aria-label="重播动效" data-replay><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.6 10a8.5 8.5 0 1 1 1.5 7M3.3 4v6.4h6.4"/></svg></button>
+      <button type="button" aria-label="暂停动效" data-pause aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/><path d="M7 5L19 12 7 19Z"/></svg></button>
+    </div>
   </div>
-  <div class="hero-foot"><span><strong>{{ site.posts.size }}</strong> 篇文章 <i></i> 06 个栏目</span><a href="#collections">栏目 <span aria-hidden="true">↓</span></a></div>
+</section>
+<div class="custom-stage" hidden></div>
+</div>
+<section class="latest-section container" id="latest" aria-labelledby="latest-title">
+  <div class="section-heading"><h2 id="latest-title">最新文章</h2><a class="text-link" href="{{ '/archive/' | relative_url }}">全部 {{ site.posts.size }} 篇 <span aria-hidden="true">↗</span></a></div>
+  <div class="post-grid">{% for post in site.posts limit:6 %}{% include post-card.html post=post compact=true %}{% endfor %}</div>
 </section>
 <section class="collections-section container" id="collections" aria-labelledby="collections-title">
-  <div class="section-heading"><div><p class="eyebrow">COLLECTIONS</p><h2 id="collections-title">栏目</h2></div><span class="section-note">01 — 06</span></div>
+  <div class="section-heading"><h2 id="collections-title">栏目</h2><a class="text-link" href="{{ '/tags/' | relative_url }}">全部标签 <span aria-hidden="true">↗</span></a></div>
   <div class="collection-grid">
     <a class="collection-card" href="{{ '/ctfhub/' | relative_url }}" data-spotlight data-reveal><div class="collection-top"><span class="collection-index">01</span><span aria-hidden="true">↗</span></div><div class="collection-symbol symbol-hub" aria-hidden="true"><span></span><span></span><span></span></div><h3>CTFHub</h3><p>HTTP · 信息收集 · Web 安全</p></a>
     <a class="collection-card" href="{{ '/bugku/' | relative_url }}" data-spotlight data-reveal><div class="collection-top"><span class="collection-index">02</span><span aria-hidden="true">↗</span></div><div class="collection-symbol symbol-bugku" aria-hidden="true"><span></span><span></span><span></span></div><h3>Bugku</h3><p>Web · Crypto · Misc · Pwn</p></a>
@@ -26,8 +33,4 @@ layout: default
     <a class="collection-card" href="{{ '/sqli-labs/' | relative_url }}" data-spotlight data-reveal><div class="collection-top"><span class="collection-index">05</span><span aria-hidden="true">↗</span></div><div class="collection-symbol symbol-extra" aria-hidden="true"><span></span><span></span><span></span></div><h3>sqli-lab</h3><p>SQL注入 · 源码审计 · 防护验证</p></a>
     <a class="collection-card" href="{{ '/upload-lab/' | relative_url }}" data-spotlight data-reveal><div class="collection-top"><span class="collection-index">06</span><span aria-hidden="true">↗</span></div><div class="collection-symbol symbol-bugku" aria-hidden="true"><span></span><span></span><span></span></div><h3>upload-lab</h3><p>文件上传 · 源码审计 · 防护验证</p></a>
   </div>
-</section>
-<section class="latest-section container" id="latest" aria-labelledby="latest-title">
-  <div class="section-heading"><div><p class="eyebrow">RECENT POSTS</p><h2 id="latest-title">最新文章</h2></div><a class="text-link" href="{{ '/archive/' | relative_url }}">全部文章 <span aria-hidden="true">↗</span></a></div>
-  <div class="post-grid">{% for post in site.posts limit:6 %}{% include post-card.html post=post %}{% endfor %}</div>
 </section>

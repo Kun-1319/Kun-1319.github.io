@@ -5,17 +5,28 @@
   const updateTheme = () => {
     const light = document.documentElement.dataset.theme === 'light';
     themeButton?.setAttribute('aria-label', light ? '切换到深色模式' : '切换到浅色模式');
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', light ? '#f5f5f8' : '#0c0d12');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue('--paper').trim());
+    themeButton.setAttribute('aria-pressed',String(light));
+    document.dispatchEvent(new CustomEvent('kun:appearance'));
   };
   if (themeButton) {
     themeButton.hidden = false;
     themeButton.addEventListener('click', () => {
       const theme = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
       document.documentElement.dataset.theme = theme;
-      try { localStorage.setItem('kun-theme', theme); } catch {}
+      try { localStorage.setItem('kun-film-theme', theme); } catch {}
       updateTheme();
     });
     updateTheme();
+    window.addEventListener('pageshow', event => {
+      if (!event.persisted) return;
+      try {
+        const theme = localStorage.getItem('kun-film-theme') === 'light' ? 'light' : 'dark';
+        if (document.documentElement.dataset.theme === theme) return;
+        document.documentElement.dataset.theme = theme;
+        updateTheme();
+      } catch {}
+    });
   }
   const menu = document.querySelector('.menu-toggle');
   const links = document.querySelector('.nav-links');
@@ -29,6 +40,7 @@
       menu.setAttribute('aria-expanded', String(open));
       menu.setAttribute('aria-label', open ? '关闭导航菜单' : '打开导航菜单');
     });
+    document.addEventListener('focusin', event => { if (!event.target.closest('.nav-shell')) closeMenu(); });
     links.addEventListener('click', event => { if (event.target.closest('a')) closeMenu(); });
     document.addEventListener('keydown', event => { if (event.key === 'Escape' && links.classList.contains('is-open')) { closeMenu(); menu.focus(); } });
     document.addEventListener('click', event => { if (!event.target.closest('.nav-shell')) closeMenu(); });
@@ -37,7 +49,10 @@
     const observer = new IntersectionObserver(entries => {
       for (const entry of entries) if (entry.isIntersecting) { entry.target.classList.add('is-visible'); observer.unobserve(entry.target); }
     }, { threshold: 0.06 });
-    document.querySelectorAll('[data-reveal]').forEach(element => { element.classList.add('reveal-ready'); observer.observe(element); });
+    document.querySelectorAll('[data-reveal]').forEach(element => {
+      if(element.closest('.archive-section,.latest-section')) return;
+      element.classList.add('reveal-ready'); observer.observe(element);
+    });
   }
   const dialog = document.querySelector('.search-dialog');
   const searchOpen = document.querySelector('[data-search-open]');
@@ -66,9 +81,14 @@
       rows.forEach(row => { row.hidden = !terms.every(term => row.dataset.searchText.includes(term)); if (!row.hidden) count++; });
       status.textContent = (count ? `找到 ${count} 篇文章` : '没有匹配的文章。') + (indexState === 'loading' ? ' 正在加载正文索引…' : indexState === 'error' ? ' 正文搜索暂不可用，当前搜索标题与标签。' : '');
     };
-    searchOpen.addEventListener('click', () => { dialog.showModal(); document.body.classList.add('dialog-open'); filter(); input.focus(); loadIndex(); });
+    searchOpen.addEventListener('click', event => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      if (dialog.open) return;
+      dialog.showModal(); document.body.classList.add('dialog-open'); filter(); input.focus(); loadIndex();
+    });
     dialog.querySelector('[data-search-close]').addEventListener('click', () => dialog.close());
-    dialog.addEventListener('close', () => { document.body.classList.remove('dialog-open'); searchOpen.focus(); });
+    dialog.addEventListener('close', () => { document.body.classList.remove('dialog-open'); searchOpen.focus({preventScroll:true}); });
     dialog.addEventListener('click', event => { if (event.target === dialog) { const rect = dialog.getBoundingClientRect(); if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) dialog.close(); } });
     input.addEventListener('input', filter);
     dialog.addEventListener('keydown', event => {
@@ -96,11 +116,16 @@
     query.value = url.searchParams.get('q') || '';
     tagSelect.value = tags.includes(url.searchParams.get('tag')) ? url.searchParams.get('tag') : '';
     sort.value = url.searchParams.get('sort') === 'old' ? 'old' : 'new';
+    let lastSort = '';
     const filterPosts = (persist = true) => {
       const terms = query.value.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
       let count = 0;
       items.forEach(item => { item.hidden = !terms.every(term => item.dataset.title.includes(term)) || (!!tagSelect.value && !tagsFor.get(item).includes(tagSelect.value)); if (!item.hidden) count++; });
-      items.sort((a,b) => (Date.parse(b.dataset.date) - Date.parse(a.dataset.date)) * (sort.value === 'old' ? -1 : 1)).forEach(item => grid.append(item));
+      if (sort.value !== lastSort) {
+        lastSort = sort.value;
+        const sorted = items.slice().sort((a,b) => (Date.parse(b.dataset.date) - Date.parse(a.dataset.date)) * (lastSort === 'old' ? -1 : 1));
+        grid.replaceChildren(...sorted);
+      }
       archive.querySelector('[data-archive-count]').textContent = count + ' / ' + items.length + ' 篇文章';
       archive.querySelector('[data-archive-empty]').hidden = count !== 0 || items.length === 0;
       if (persist) { const current = new URL(location.href); for (const [key,value] of [['q',query.value.trim()],['tag',tagSelect.value],['sort',sort.value === 'old' ? 'old' : '']]) { if (value) current.searchParams.set(key,value); else current.searchParams.delete(key); } history.replaceState(null,'',current); }
@@ -160,4 +185,17 @@
   window.addEventListener('scroll', queueReading, { passive: true });
   window.addEventListener('resize', queueReading, { passive: true });
   updateReading();
+  const landing = document.querySelector('.landing');
+  if (landing && !reducedMotion) {
+    const glow = landing.querySelector('.landing-aura');
+    let frame = 0, x = 0, y = 0;
+    landing.addEventListener('pointermove', e => {
+      x = e.clientX / innerWidth - .5;
+      y = e.clientY / innerHeight - .5;
+      if (!frame) frame = requestAnimationFrame(() => {
+        glow.style.transform = 'translate3d(' + (x * 12) + '%, ' + (y * 14) + '%, 0) rotate(' + (x * 12) + 'deg)';
+        frame = 0;
+      });
+    }, {passive:true});
+  }
 })();

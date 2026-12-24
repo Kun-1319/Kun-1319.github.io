@@ -2,7 +2,7 @@
   <a class="post-card-link" href="{{ include.post.url | relative_url }}">
     <div class="card-top"><span class="eyebrow">{% if include.post.categories contains 'CTFHub' %}CTFHub{% elsif include.post.categories contains 'Bugku' %}Bugku{% elsif include.post.categories contains '课外拓展' %}课外拓展{% elsif include.post.categories contains 'Pikachu' %}pikachu{% elsif include.post.categories contains 'SQLi-Labs' %}sqli-lab{% elsif include.post.categories contains 'Upload-Labs' %}upload-lab{% else %}笔记{% endif %}</span><time datetime="{{ include.post.date | date_to_xmlschema }}">{{ include.post.date | date: '%Y.%m.%d' }}</time></div>
     <h3>{{ include.post.title | remove: ' Writeup' | escape }}</h3>
-    <p>{{ include.post.excerpt | strip_html | truncate: 100 | escape }}</p>
-    <div class="card-bottom"><span>{% for tag in include.post.tags limit:3 %}<span class="card-tag">{{ tag | escape }}</span>{% endfor %}</span><span class="card-arrow" aria-hidden="true">↗</span></div>
+    {% unless include.compact %}{% assign summary = include.post.excerpt | strip_html | strip %}{% if summary.size > 12 %}<p>{{ summary | truncate: 100 | escape }}</p>{% endif %}{% endunless %}
+    <div class="card-bottom">{% unless include.compact %}<span>{% for tag in include.post.tags limit:3 %}<span class="card-tag">{{ tag | append: '' | strip_html | escape }}</span>{% endfor %}</span>{% endunless %}<span class="card-arrow" aria-hidden="true">↗</span></div>
   </a>
 </article>

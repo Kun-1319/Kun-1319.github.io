@@ -146,7 +146,7 @@
     let at=start,goal=start,velocity=0,step=1,touched=null,raf=0,last=0,active=-1,blockUntil=0,wheelStop=0;
     let deckWidth=0,cardWidth=0,keyboard=false;
     const film=document.documentElement.dataset.look==='strip';
-    let raised=null;
+    let raised=null,front=null;
     function liftCard(card){
       if(raised===card)return;
       raised?.removeAttribute('data-raised');
@@ -172,7 +172,7 @@
           if(e.pointerType==='mouse'&&!e.buttons&&!touched)liftCard(card);
         });
         on(card,'pointerleave',e=>{
-          if(e.pointerType==='mouse'&&raised===card)liftCard(null);
+          if(e.pointerType==='mouse'&&!touched&&raised===card)liftCard(null);
         });
       }
       deck.append(card);
@@ -187,7 +187,8 @@
     const offset=i=>mod(i-at+n*.5,n)-n*.5;
     function draw(){
       const small=deckWidth<720;
-      const current=mod(Math.round(at),n);
+      // Don't rebuild the article list as a finger crosses and recrosses the midpoint.
+      const current=film&&touched?.slid ? active : mod(Math.round(front?.snapping?goal:at),n);
       if(active!==current){
         active=current;
         counter.innerHTML='<b>'+two(current+1)+'</b>　/　'+two(n);
@@ -201,26 +202,30 @@
         if(keyboard && deck.contains(document.activeElement))slots[current].card.focus({preventScroll:true});
       }
       slots.forEach(({card,canvas,ready},i)=>{
-        const dx=offset(i),d=Math.abs(dx),opacity=limit((2.91-d)*2.5,0,1);
+        const picked=front?.card===card;
+        const dx=picked&&touched ? front.origin-at : offset(i),d=Math.abs(dx);
+        const opacity=picked&&touched ? 1 : limit((2.91-d)*2.5,0,1);
         if(opacity>0&&!ready) { print(canvas,i,mini); slots[i].ready=true; }
         let angle,lift,scale,tilt,x=step*dx;
         {
-          // Keep the film aspect ratio, but let each neighbour sit behind the centre print.
-          const depth=Math.min(d,2.7);
-          angle=dx*(small?7.6:6.45);
+          // Horizontal position tracks the finger directly. Ease only the depth of the print.
+          const flat=picked?front.height:0;
+          const depth=Math.min(d,2.7)*(1-flat);
+          angle=dx*(small?7.6:6.45)*(1-flat);
           lift=step*(small?.066:.056)*depth**1.45;
           scale=1-.083*depth;
           x*=1-.045*Math.max(0,depth-1);
-          tilt=-limit(dx,-1,1)*9;
+          tilt=-limit(dx,-1,1)*9*(1-flat);
+          if(picked)x+=front.shift;
           // Fade captions at the screen edge without measuring a transformed card on every frame.
           const space=deckWidth/2-Math.abs(x)-cardWidth*scale*.32;
-          card.style.setProperty('--caption',limit(space/(cardWidth*.14),0,1).toFixed(3));
+          card.style.setProperty('--caption',Math.max(flat,limit(space/(cardWidth*.14),0,1)).toFixed(3));
           card.style.setProperty('--shade',(depth*.135).toFixed(3));
-          card.style.setProperty('--covered',limit(dx,0,1).toFixed(3));
-          card.style.setProperty('--leaving',limit(-dx,0,1).toFixed(3));
+          card.style.setProperty('--covered',(limit(dx,0,1)*(1-flat)).toFixed(3));
+          card.style.setProperty('--leaving',(limit(-dx,0,1)*(1-flat)).toFixed(3));
         }
-        card.style.transform=d===0?'none':'translate3d('+x+'px,'+lift+'px,0) rotate('+angle+'deg) perspective(850px) rotateY('+tilt+'deg) scale('+scale+')';
-        card.style.zIndex=String(Math.round(100-d*20));
+        card.style.transform=d===0&&x===0?'none':'translate3d('+x+'px,'+lift+'px,0) rotate('+angle+'deg) perspective(850px) rotateY('+tilt+'deg) scale('+scale+')';
+        card.style.zIndex=picked&&front.drop<.5?'120':String(Math.round(100-d*20));
         card.style.opacity=String(opacity);
         card.style.pointerEvents=opacity>.25?'auto':'none';
         card.style.setProperty('--sheen', (18+limit(dx,-2,2)*34)+'%');
@@ -230,13 +235,31 @@
       raf=0;
       const dt=limit((now-last)/1000,.001,.033);last=now;
       if(!touched){
-        const f=16,delta=at-goal,damp=Math.exp(-f*dt),v=velocity+f*delta;
+        const f=film?19:16,delta=at-goal,damp=Math.exp(-f*dt),v=velocity+f*delta;
         at=goal+(delta+v*dt)*damp;
         velocity=(velocity-f*v*dt)*damp;
         if(Math.abs(goal-at)<.0005 && Math.abs(velocity)<.005) {at=goal;velocity=0}
       }
+      if(front){
+        if(touched){
+          front.height=1-(1-front.height)*Math.exp(-32*dt);
+          if(front.height>.995)front.height=1;
+          // A second grab can catch this print halfway through its return arc.
+          if(front.shift){
+            const p=front.catchTime=Math.min(1,front.catchTime+dt/.18);
+            front.shift=front.catchShift*(1-p*p*(3-2*p));
+          }
+        }else{
+          front.drop=Math.min(1,front.drop+dt/.22);
+          const p=front.drop;
+          front.height=front.startHeight*(1-p*p*(3-2*p));
+          // Clear the new centre print before slipping underneath it on release.
+          front.shift=front.startShift*(1-p)**2+front.side*(cardWidth*1.035-step)*Math.sin(Math.PI*p)**2;
+          if(p===1)front=null;
+        }
+      }
       draw();
-      if(!touched&&at!==goal)raf=requestAnimationFrame(frame);
+      if((!touched&&at!==goal)||(front&&(!touched||front.height<1||front.shift)))raf=requestAnimationFrame(frame);
     }
     function wake(){if(!raf){last=performance.now();raf=requestAnimationFrame(frame)}}
     function goto(i){
@@ -251,10 +274,14 @@
     }
     const observer=new ResizeObserver(resize);observer.observe(deck);resize();
     // Prepare the sixth illustration when idle so the first swipe can stay on the compositor.
-    if(!mini)window.requestIdleCallback?.(()=>{
-      if(!elm.isConnected)return;
-      for(const slot of slots)if(!slot.ready){print(slot.canvas,slots.indexOf(slot),false);slot.ready=true}
-    });
+    if(!mini){
+      const prepare=()=>{
+        if(!elm.isConnected)return;
+        for(const [i,slot] of slots.entries())if(!slot.ready){print(slot.canvas,i,false);slot.ready=true}
+      };
+      if(window.requestIdleCallback)window.requestIdleCallback(prepare);
+      else setTimeout(prepare,120);
+    }
     on(prev,'click',()=>goto(goal-1));on(next,'click',()=>goto(goal+1));
     on(deck,'keydown',e=>{
       if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;
@@ -264,33 +291,61 @@
     });
     on(deck,'focusout',e=>{if(!deck.contains(e.relatedTarget))keyboard=false});
     on(deck,'pointerdown',e=>{
-      if(e.button!==0||!e.isPrimary)return;
-      if(film)liftCard(e.target.closest('.kb-print'));
+      if(e.button!==0||!e.isPrimary||touched)return;
       blockUntil=0;keyboard=false;
       clearTimeout(wheelStop);
       touched={id:e.pointerId,start:e.clientX,y:e.clientY,x:e.clientX,stamp:e.timeStamp,from:at,slid:false};
       velocity=0;
+      if(film){
+        const card=e.target.closest('.kb-print');
+        liftCard(card);
+        const previous=front?.card===card?front:null;
+        if(front&&!previous)front.card.style.zIndex=String(Math.round(100-20*Math.abs(front.origin-at)));
+        front=null;
+        if(card){
+          const i=slots.findIndex(slot=>slot.card===card);
+          const shift=previous?.shift??0;
+          front={card,origin:Math.round(at+offset(i)),height:reduce?1:(previous?.height??0),
+            shift,catchShift:shift,catchTime:0,drop:0,side:0};
+          card.style.zIndex='120';
+        }
+        wake();
+      }
     });
     on(deck,'pointermove',e=>{
       const t=touched;if(!t||t.id!==e.pointerId)return;
       if(!t.slid){
         if(Math.abs(t.start-e.clientX)<6||Math.abs(e.clientY-t.y)>Math.abs(t.start-e.clientX))return;
-        liftCard(null);
         t.slid=true;deck.setPointerCapture(e.pointerId);deck.dataset.drag='1';
       }
       at=t.from+(t.start-e.clientX)/step;
       const dt=Math.max(8,e.timeStamp-t.stamp);
-      velocity=.45*velocity+.55*limit((t.x-e.clientX)/step*1000/dt,-8,8);
+      const speed=limit((t.x-e.clientX)/step*1000/dt,-8,8);
+      const weight=film?1-Math.exp(-dt/26):.55;
+      velocity+=(speed-velocity)*weight;
       t.stamp=e.timeStamp;t.x=e.clientX;wake();
     });
     function end(e){
       const t=touched;if(!t||e.pointerId!==t.id)return;touched=null;delete deck.dataset.drag;
-      if(e.pointerType!=='mouse'||e.type!=='pointerup')liftCard(null);
+      if(t.slid||e.pointerType!=='mouse'||e.type!=='pointerup')liftCard(null);
+      if(front){
+        if(reduce)front=null;
+        else {
+          front.startHeight=front.height;
+          front.startShift=front.shift;
+        }
+        wake();
+      }
       if(t.slid){
         blockUntil=performance.now()+270;
-        if(e.timeStamp-t.stamp>80||e.type==='pointercancel')velocity=0;
+        if(e.type!=='pointerup'||e.timeStamp-t.stamp>80)velocity=0;
+        else if(film)velocity*=Math.exp(-Math.max(0,e.timeStamp-t.stamp-12)/35);
         const projected=at+limit(velocity*.095,-.49,.49);
         goto(Math.abs(at-t.from)<1.34?limit(projected,Math.round(t.from)-1,Math.round(t.from)+1):projected);
+        if(front){
+          front.snapping=true;
+          if(Math.abs(front.origin-goal)===1)front.side=front.origin-goal;
+        }
       } else if(at!==goal||goal!==Math.round(goal))goto(goal);
     }
     on(window,'pointerup',end);on(window,'pointercancel',end);

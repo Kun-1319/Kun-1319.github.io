@@ -145,6 +145,14 @@
     const [prev,next]=elm.querySelectorAll('button');
     let at=start,goal=start,velocity=0,step=1,touched=null,raf=0,last=0,active=-1,blockUntil=0,wheelStop=0;
     let deckWidth=0,cardWidth=0,keyboard=false;
+    const film=document.documentElement.dataset.look==='strip';
+    let raised=null;
+    function liftCard(card){
+      if(raised===card)return;
+      raised?.removeAttribute('data-raised');
+      raised=card;
+      raised?.setAttribute('data-raised','');
+    }
     const slots = links.map(({url,name},i)=>{
       const card=document.createElement('a');
       card.className='kb-print';card.href=url;card.draggable=false;
@@ -154,6 +162,19 @@
       card.querySelector('.kb-name span').textContent=name;
       if(i===3||i===5)card.style.setProperty('--kb-top','#451820');
       const canvas=card.querySelector('canvas');
+      if(film){
+        // Keep the link at rest so the moving lower edge cannot retrigger hover.
+        const face=document.createElement('span');
+        face.className='kb-face';
+        face.append(...card.childNodes);
+        card.append(face);
+        on(card,'pointerenter',e=>{
+          if(e.pointerType==='mouse'&&!e.buttons&&!touched)liftCard(card);
+        });
+        on(card,'pointerleave',e=>{
+          if(e.pointerType==='mouse'&&raised===card)liftCard(null);
+        });
+      }
       deck.append(card);
       on(card,'click',e=>{
         if(!e.detail||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
@@ -244,6 +265,7 @@
     on(deck,'focusout',e=>{if(!deck.contains(e.relatedTarget))keyboard=false});
     on(deck,'pointerdown',e=>{
       if(e.button!==0||!e.isPrimary)return;
+      if(film)liftCard(e.target.closest('.kb-print'));
       blockUntil=0;keyboard=false;
       clearTimeout(wheelStop);
       touched={id:e.pointerId,start:e.clientX,y:e.clientY,x:e.clientX,stamp:e.timeStamp,from:at,slid:false};
@@ -253,6 +275,7 @@
       const t=touched;if(!t||t.id!==e.pointerId)return;
       if(!t.slid){
         if(Math.abs(t.start-e.clientX)<6||Math.abs(e.clientY-t.y)>Math.abs(t.start-e.clientX))return;
+        liftCard(null);
         t.slid=true;deck.setPointerCapture(e.pointerId);deck.dataset.drag='1';
       }
       at=t.from+(t.start-e.clientX)/step;
@@ -262,6 +285,7 @@
     });
     function end(e){
       const t=touched;if(!t||e.pointerId!==t.id)return;touched=null;delete deck.dataset.drag;
+      if(e.pointerType!=='mouse'||e.type!=='pointerup')liftCard(null);
       if(t.slid){
         blockUntil=performance.now()+270;
         if(e.timeStamp-t.stamp>80||e.type==='pointercancel')velocity=0;
@@ -271,6 +295,15 @@
     }
     on(window,'pointerup',end);on(window,'pointercancel',end);
     on(deck,'lostpointercapture',e=>{if(e.target===deck)end(e)});
+    if(film){
+      const cancel=()=>{
+        if(touched)end({pointerId:touched.id,type:'pointercancel'});
+        liftCard(null);
+      };
+      on(window,'blur',cancel);
+      on(window,'pagehide',cancel);
+      on(document,'visibilitychange',()=>{if(document.hidden)cancel()});
+    }
     on(deck,'wheel',e=>{
       if(e.ctrlKey||touched||Math.abs(e.deltaX)<=Math.abs(e.deltaY))return;
       e.preventDefault();at+=limit(e.deltaX/step,-.55,.55);goal=at;velocity=0;

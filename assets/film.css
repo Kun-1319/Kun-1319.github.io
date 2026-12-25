@@ -363,10 +363,38 @@ html{scroll-padding-block:76px calc(100px + var(--safe))}
 [data-look=strip] .scene:before{background:none}
 [data-look=strip] .hero h1 span,[data-look=strip] .heading-dot{color:var(--film-accent);transition:color .55s ease}
 [data-look=strip] .kb-gallery{padding:7px 0 0}
+[data-look=strip] :is(.custom-stage,.kb-gallery){overflow:clip visible}
 [data-look=strip] .kb-deck{height:calc(var(--cover)*.76 + 31px)}
 [data-look=strip] .kb-deck .kb-print{
   top:15px;border-radius:clamp(13px,1.45vw,23px);
-  box-shadow:0 7px 22px -6px #0c0d1899,0 1px 5px #0c102440;backface-visibility:hidden;
+  box-shadow:none;backface-visibility:hidden;background:transparent;overflow:visible;
+  --print-shadow:0 7px 22px -6px #0c0d1899,0 1px 5px #0c102440;
+  --raised-shadow:0 21px 34px -11px #050511cc,0 5px 12px -3px #07091a66;
+}
+[data-look=strip][data-theme=light] .kb-deck .kb-print{
+  --print-shadow:0 9px 27px -12px #1c14296e,0 1px 2px #14152720;
+  --raised-shadow:0 22px 32px -12px #1c14298a,0 5px 10px -3px #14152730;
+}
+[data-look=strip] .kb-print:before,[data-look=strip] .kb-print:after{content:none}
+[data-look=strip] .kb-face{
+  position:absolute;inset:0;border-radius:inherit;overflow:hidden;isolation:isolate;
+  background:var(--surface);box-shadow:var(--print-shadow);
+  transition:translate .32s var(--ease),box-shadow .32s var(--ease);
+}
+[data-look=strip] .kb-face:after{
+  content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  box-shadow:inset 0 0 0 1px #ffffff35,inset 0 2px 1px #fff1;
+  background:linear-gradient(120deg,transparent 20%,#fff2 44%,transparent 53%) var(--sheen,100%) 0/290% 100% no-repeat;
+}
+[data-look=strip] .kb-deck:not([data-drag]) .kb-print:is([data-raised],:focus-visible) .kb-face{
+  box-shadow:var(--raised-shadow);
+  transition-duration:.22s;
+}
+@media(prefers-reduced-motion:no-preference){
+  [data-look=strip] .kb-deck:not([data-drag]) .kb-print:is([data-raised],:focus-visible) .kb-face{
+    translate:0 clamp(-18px,calc(var(--cover) * -.05),-12px);
+  }
+  [data-look=strip] .kb-deck[data-drag] .kb-face{transition-duration:.13s}
 }
 [data-look=strip] .kb-print .kb-name{
   left:6.5%;right:6.5%;opacity:var(--caption,1);
@@ -376,9 +404,10 @@ html{scroll-padding-block:76px calc(100px + var(--safe))}
 [data-look=strip] .kb-print .kb-no{left:6.5%;opacity:var(--caption,1);text-shadow:0 1px 3px #0b091e70}
 [data-look=strip] .kb-print .kb-name span,[data-look=strip] .kb-print .kb-no{transform:translateX(calc(var(--cover) * .235 * var(--covered,0)))}
 [data-look=strip] .kb-print .kb-name svg{opacity:clamp(0,1 - (var(--covered,0) + var(--leaving,0)) * 2,1);transition:translate .35s var(--ease)}
-[data-look=strip] .kb-print[aria-current=true]:hover .kb-name svg{translate:2px -2px}
+[data-look=strip] .kb-print[aria-current=true][data-raised] .kb-name svg{translate:2px -2px}
 [data-look=strip] .kb-print canvas{z-index:-2}
-[data-look=strip] .kb-print:before{
+[data-look=strip] .kb-face:before{
+  content:"";position:absolute;inset:0;z-index:-1;
   background:linear-gradient(180deg,#07071d38,transparent 30% 56%,#0d0b2399 100%) rgb(9 10 23 / var(--shade,0));
 }
 [data-look=strip] .kb-controls{position:relative;z-index:2;width:fit-content;margin:0 auto}
@@ -387,7 +416,6 @@ html{scroll-padding-block:76px calc(100px + var(--safe))}
 [data-look=strip] .kb-controls output b{color:var(--film-accent);transition:color .4s}
 [data-look=strip] .kb-controls output{font-size:12px;min-width:61px;text-align:center}
 [data-look=strip] .kb-print:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
-[data-look=strip][data-theme=light] .kb-deck .kb-print{box-shadow:0 9px 27px -12px #1c14296e,0 1px 2px #14152720}
 @media(min-width:761px){
   [data-look=strip] .edit-stage{
     --hero-h:clamp(164px,min(34.5svh,50svh - 106px),458px);
@@ -582,7 +610,7 @@ html{scroll-padding-block:76px calc(100px + var(--safe))}
 /* Same-origin MPA transition. Native links continue to work with or without this rule. */
 @media(prefers-reduced-motion:no-preference){
   @view-transition{navigation:auto}
-  [data-look=strip] .kb-print[aria-current=true],[data-look=strip] .film-print{view-transition-name:var(--cover-name);view-transition-class:film-frame}
+  [data-look=strip] .kb-print[aria-current=true] .kb-face,[data-look=strip] .film-print{view-transition-name:var(--cover-name);view-transition-class:film-frame}
   [data-look=strip] .site-header{view-transition-name:kun-header}
   [data-look=strip] .dock{view-transition-name:kun-dock}
   :root[data-look=strip]::view-transition-group(*){animation-duration:.54s;animation-timing-function:cubic-bezier(.2,.82,.2,1)}
@@ -596,12 +624,11 @@ html{scroll-padding-block:76px calc(100px + var(--safe))}
   :root[data-look=strip]::view-transition-new(kun-dock),:root[data-look=strip]::view-transition-new(kun-header){animation:none}
   @keyframes film-exit{to{opacity:0;transform:translateY(-8px)}}
   @keyframes film-enter{from{opacity:0;transform:translateY(14px)}}
-  [data-look=strip] .kb-print[aria-current=true]:active canvas{scale:1.027}
-  [data-look=strip] .kb-print canvas{transition:scale .4s var(--ease)}
   [data-look=strip] .film-arrived .ed-filter:after{animation:rule-arrive .52s .06s var(--ease) backwards;transform-origin:left}
   @keyframes rule-arrive{from{scale:.08 1;opacity:0}}
 }
 @media(prefers-reduced-motion:reduce){
+  [data-look=strip] .kb-face:after{background:none}
   [data-look=strip] :is(.film-print:hover canvas,.post-card:hover .card-tag,.latest-section .post-card-link:hover h3,.back-link:hover,.card-arrow){transform:none!important}
   [data-look=strip] :is(.tag-cloud a,.post-tags a,.tag-list a span,.post-card h3,.kb-name svg){translate:none!important}
 }

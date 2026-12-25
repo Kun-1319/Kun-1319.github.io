@@ -143,7 +143,7 @@
     if(!home||a.origin!==location.origin)return;
     remember();
     if(!motion()||!a.matches('.kb-print[aria-current=true]'))return;
-    const b=a.getBoundingClientRect();
+    const b=(a.querySelector('.kb-face')||a).getBoundingClientRect();
     save('kun-journey',JSON.stringify({to:a.pathname,x:b.left,y:b.top,w:b.width,h:b.height,stamp:Date.now()}));
   });
   // Native same-origin page transitions share the print. When unavailable, animate

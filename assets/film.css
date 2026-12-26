@@ -556,7 +556,7 @@ html{scroll-padding-block:76px calc(100px + var(--safe))}
   touch-action:none;
 }
 [data-look=strip][data-theme=light] .dock{
-  --rest-ink:45 33 52;--rest-alpha:.085;--edge:110 102 129;
+  --rest-ink:40 40 40;--rest-alpha:.085;--edge:110 110 110;
 }
 [data-look=strip] .dock:before{
   inset:-30px -18px -26px;padding:0;z-index:-1;border-radius:36px;
@@ -594,13 +594,8 @@ html{scroll-padding-block:76px calc(100px + var(--safe))}
     inset 0 -1.1px 1px #fff9,inset 0 5px 7px #2f273c14,inset 0 -4px 8px #c2d3ff1a,
     0 3px 5px #14102a1a,0 7px 14px #0c0b2110;
 }
-[data-look=strip] .dock .lens:before,[data-look=strip] .dock .lens:after{
-  padding:1.6px;inset:0;opacity:calc(var(--lift) * .86);
-  background:conic-gradient(from var(--shine),transparent 0deg 30deg,#fff8 49deg,#92a8ff 81deg,#78e1ff 104deg,#deccff80 139deg,transparent 164deg 202deg,#ffb3cf77 229deg,#fcca82 250deg,#faf6bf 265deg,#b4caff 283deg,#fff9 305deg,transparent 341deg);
-  -webkit-mask:linear-gradient(#000,#000) content-box,linear-gradient(#000,#000);
-  -webkit-mask-composite:xor;mask:linear-gradient(#000,#000) content-box,linear-gradient(#000,#000);mask-composite:exclude;
-}
-[data-look=strip] .dock .lens:after{opacity:calc(var(--lift) * .42);filter:blur(2.4px);padding:3px}
+/* The glass is neutral. Only the refracted icon pixels carry colour. */
+[data-look=strip] .dock .lens:before,[data-look=strip] .dock .lens:after{content:none}
 [data-look=strip] .dock:not(.refracting) a[aria-current] svg{opacity:1;stroke-width:2.8}
 @media(max-width:720px){
   [data-look=strip] .dock{width:min(380px,calc(100% - 32px));bottom:calc(10px + var(--safe))}
@@ -637,11 +632,11 @@ html{scroll-padding-block:76px calc(100px + var(--safe))}
 
 /* Keep the refraction pass inside the moving lens. The backing never moves with it. */
 [data-look=strip] .dock{
-  --rail-rim:#d8e5ff29;
-  --rail-shadow:#02031840;
-  --rail-tint:#15151e35;
-  --lens-crown:#f8fcffdf;
-  --lens-floor:#c0d5ff72;
+  --rail-rim:#ffffff26;
+  --rail-shadow:#00000040;
+  --rail-tint:#17171735;
+  --lens-crown:#ffffffdf;
+  --lens-floor:#ffffff65;
   --rest-alpha:.071;
   /* Scale around the left anchor. The existing transform centres the rail at 50%. */
   transform-origin:left bottom;
@@ -650,19 +645,19 @@ html{scroll-padding-block:76px calc(100px + var(--safe))}
 }
 [data-look=strip][data-theme=light] .dock{
   --rail-rim:#ffffffcf;
-  --rail-shadow:#25205225;
+  --rail-shadow:#22222225;
   --rail-tint:#ffffff55;
   --lens-crown:#fff;
-  --lens-floor:#778dcf63;
+  --lens-floor:#88888855;
   --rest-alpha:.043;
 }
 [data-look=strip] .dock:before{
   inset:0;border-radius:inherit;
   -webkit-mask:none;mask:none;
   mask-composite:add;
-  background:linear-gradient(163deg,#e7efff16,transparent 45%,#acc6ff08),var(--rail-tint);
+  background:linear-gradient(163deg,#ffffff16,transparent 45%,#ffffff08),var(--rail-tint);
   box-shadow:inset 0 0 0 1px var(--rail-rim),inset .5px 1px 1px #ffffff24,
-    inset -.5px -1px 1px #a7bfff14,0 6px 24px -5px var(--rail-shadow);
+    inset -.5px -1px 1px #ffffff12,0 6px 24px -5px var(--rail-shadow);
   -webkit-backdrop-filter:none;backdrop-filter:none;
 }
 [data-look=strip] .dock[data-reading]:before{
@@ -670,7 +665,7 @@ html{scroll-padding-block:76px calc(100px + var(--safe))}
 }
 [data-look=strip] .dock:after{
   content:"";position:absolute;inset:-2px;pointer-events:none;z-index:-2;
-  border-radius:inherit;box-shadow:0 4px 32px -20px var(--film-cast)
+  border-radius:inherit;box-shadow:0 4px 32px -20px var(--rail-shadow)
 }
 /* Fade only the strip under the floating controls. Leave side content clear on desktop. */
 body:has(>.dock):after{
@@ -691,31 +686,19 @@ body:has(>.dock):after{
 [data-look=strip] .dock-icons svg{opacity:.77}
 [data-look=strip] .dock .lens{
   --glint:42%;
-  background:linear-gradient(158deg,#dee8ff14,transparent 38% 68%,#97bdff0d),
+  background:linear-gradient(158deg,#ffffff14,transparent 38% 68%,#ffffff0c),
     rgb(var(--rest-ink) / calc(var(--rest-alpha) * (1 - var(--lift))));
-  box-shadow:inset 0 .75px 1px #ffffff30,inset 0 -.75px 1px #abc5ff21,
+  box-shadow:inset 0 .75px 1px #ffffff30,inset 0 -.75px 1px #ffffff20,
     0 2px 6px -2px var(--rail-shadow);
 }
 [data-look=strip] .dock .lens i{
   opacity:calc(.34 + var(--lift) * .66);
   background:
     radial-gradient(ellipse 26% 9% at var(--glint) 1%,#fff,transparent),
-    radial-gradient(ellipse 30% 7% at calc(100% - var(--glint)) 99%,#e0ecffcf,transparent),
-    linear-gradient(180deg,#f9fbff32,transparent 11% 86%,#c7ddff20);
+    radial-gradient(ellipse 30% 7% at calc(100% - var(--glint)) 99%,#ffffffcf,transparent),
+    linear-gradient(180deg,#ffffff32,transparent 11% 86%,#ffffff20);
   box-shadow:inset 0 1px 1px var(--lens-crown),inset 0 -1px 1px var(--lens-floor),
-    inset 0 3px 5px #c2d7ff18,inset 0 -4px 8px #8092d422,0 4px 11px -3px var(--rail-shadow);
-}
-[data-look=strip] .dock .lens:before,[data-look=strip] .dock .lens:after{
-  padding:1.35px;
-  opacity:calc(.32 + var(--lift) * .62);
-  background:conic-gradient(from var(--shine),#f3eaff18,#b69dff88 31deg,#eeecff 53deg,
-    #8abaff 76deg,#67e6ff 102deg,#caafffaf 126deg,transparent 156deg 195deg,
-    #ffb2dc9c 222deg,#ffe2b7 241deg,#bbb0ff 268deg,#75cfff 291deg,#effbffda 313deg,#f3eaff18 360deg);
-}
-[data-look=strip] .dock .lens:after{
-  padding:3.5px;
-  opacity:calc(.08 + var(--lift) * .38);
-  filter:blur(2.1px);
+    inset 0 3px 5px #ffffff18,inset 0 -4px 8px #ffffff10,0 4px 11px -3px var(--rail-shadow);
 }
 @media(prefers-reduced-motion:reduce){
   [data-look=strip] .dock{transition:none}

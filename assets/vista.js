@@ -318,6 +318,10 @@ function mountGallery(el,config){
     icon.addEventListener('click',e=>{if(!e.detail)select(i)});
     addCard(i)
   });
+  // Only the refracted strokes under the two curved ends can disperse light.
+  const fringe=double.cloneNode(true);
+  lens.querySelector('.refraction').append(fringe);
+  let lastSlider=-1,lastMagnify=-1,lastStretch=-1,lastActive=-1;
   function resize(){
     const w=el.clientWidth,h=el.clientHeight,r=min(2.25,window.devicePixelRatio||1);
     if(!w||!h||W===w&&H===h&&dpr===r)return;
@@ -449,18 +453,19 @@ function mountGallery(el,config){
     slider=mix(slider,aim,ease);
     if(abs(aim-slider)<.0008)slider=aim;
     magnify=mix(magnify,Number(!!hold||under),ease);
+    if(abs(magnify-Number(!!hold||under))<.001)magnify=Number(!!hold||under);
     const stretch=1+min(.1,abs(aim-slider)*.083)+magnify*.04;
+    if(slider===lastSlider&&stretch===lastStretch&&magnify===lastMagnify&&active===lastActive)return;
+    lastSlider=slider;lastStretch=stretch;lastMagnify=magnify;lastActive=active;
     lens.style.transform='translate('+slider*100+'%,-50%) scale('+stretch+','+(1+magnify*.07)+')';
     lens.style.setProperty('--shine',(64+sin(slider*1.34)*22)+'%');
-    double.style.transform='translateX('+(-slider*100/6)+'%)';
-    Array.from(double.children).forEach((icon,i)=>{
-      const diff=i-slider,amount=clamp(1-Math.abs(diff));
-      icon.style.transform='perspective(48px) rotateY('+(-diff*amount*139)+'deg) scale('+(1-.12*(1-amount))+')';
-    });
+    double.style.transform=fringe.style.transform='translateX('+(-slider*100/6)+'%)';
     dock.style.setProperty('--x',(slider+.5)*100/6+'%');
     dock.style.setProperty('--mark',String(clamp(abs(slider-active)*2)));
     buttons.forEach((b,i)=>{
       const d=i-slider,fold=clamp(1-abs(d));
+      const distortion='perspective(48px) rotateY('+(-d*fold*139)+'deg) scale('+(1-.12*(1-fold))+')';
+      double.children[i].style.transform=fringe.children[i].style.transform=distortion;
       b.firstElementChild.style.transform='perspective(44px) translateX('+d*fold*2.5+'px) rotateY('+fold*d*124+'deg) scale('+(1+fold*.09)+')';
       b.firstElementChild.style.opacity=clamp((abs(d)-.19)*2,0,i===active?.97:.78)
     })

@@ -64,7 +64,9 @@
           const rim=clamp((r-.54)/.46,0,1), band=Math.sin(rim*Math.PI);
           // Bend rays back just before the lip, separating their colour at the fold.
           const bend=ry*(.12*rim+.25*band*band);
-          const split=.025+.96*band*band+.52*rim;
+          // Dispersion only at the outer 4px of each end, never across the face.
+          const edge=clamp(1-(1-r)*ry/4,0,1);
+          const split=.54*edge*edge*(3-2*edge)*Math.abs(nx);
           map.push((j*width+i)*4,(px*.89+nx*bend)*s,(py*.89+ny*bend)*s,nx*split*s,ny*split*s);
           continue;
         }
@@ -86,7 +88,7 @@
     if (!map) return;
     const data=frame.data, w=source.width, h=source.height;
     const px=s*(pad+x),py=h/2;
-    const aberration=1+lift*.75+stretch*1.8;
+    const aberration=glass?1:1+lift*.75+stretch*1.8;
     if(glass){
       // The centre stays optically clear. Increase magnification with pressure.
       const focus=1-.112*lift-.185*stretch;
@@ -103,9 +105,10 @@
       if(!alpha)continue;
       if(glass){
         const r=red/alpha,g=mid/alpha,b=blue/alpha;
-        data[idx]=light?25+202*(1-r):249-185*(1-r);
-        data[idx+1]=light?25+141*(1-g):249-148*(1-g);
-        data[idx+2]=light?30+213*(1-b):255-189*(1-b);
+        const ink=light?26:250, tint=light?100:-100;
+        data[idx]=ink+tint*(1-r);
+        data[idx+1]=ink+tint*.76*(1-g);
+        data[idx+2]=ink+tint*(1-b);
       }else if(light){
         data[idx]=36+187*(1-blue/alpha);
         data[idx+1]=46+110*(1-mid/alpha);

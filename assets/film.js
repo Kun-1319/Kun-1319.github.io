@@ -6,10 +6,9 @@
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const motion = () => !still && !reduced.matches;
   const ease = 'cubic-bezier(.2,.82,.2,1)';
-  const tags = ['CTFHub','Bugku','课外拓展','Pikachu','SQLi-Labs','Upload-Labs'];
-  const captions = ['CTFHub','Bugku','课外拓展','pikachu','sqli-lab','upload-lab'];
-  // Sample colours of the warm horizon, contour lines, planet, sunflower, aurora and ribbon.
-  const inks = ['#ff966a','#58d6c7','#aa90ff','#ffbc52','#739eff','#ff7c99'];
+  const tags = ['CTFHub','Bugku','课外拓展','Pikachu','SQLi-Labs','Upload-Labs','My Projects'];
+  const captions = ['CTFHub','Bugku','课外拓展','pikachu','sqli-lab','upload-lab','My Projects'];
+  const inks = ['#ff966a','#58d6c7','#aa90ff','#ffbc52','#739eff','#ff7c99','#aaa6ff'];
   const title = document.querySelector('.collection-header');
   const own = tags.indexOf(title?.dataset.channel);
   const inPost=document.querySelector('.post-header .eyebrow')?.textContent.split('/').map(x=>x.trim())||[];
@@ -213,8 +212,7 @@
       }
     });
   }
-  // Use the six cover colours consistently, even when a reader opens a deep link.
-  const paths=['ctfhub','bugku','extracurricular','pikachu','sqli-labs','upload-lab'];
+  const paths=['ctfhub','bugku','extracurricular','pikachu','sqli-labs','upload-lab','projects'];
   const swatches=film.inks;
   const menu=document.querySelector('.nav-links');
   menu?.querySelectorAll('a').forEach(link=>{

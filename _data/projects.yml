@@ -1,0 +1,27 @@
+# 复制一项即可新增作品，排在前面的项目优先展示。repo 填 GitHub 的 用户名/仓库名。
+# title、icon、platform、language、license、asset、screens 均可省略。
+# asset 填 Releases 附件名，默认下载最新正式版。没有附件时提供源码 ZIP。
+# 截图可以放在 /assets/projects/ 下，也可以填写以 https:// 开头的图片地址。
+# stars 可省略，仅在 GitHub API、浏览器缓存和 GitHub Pages 构建数据都不可用时使用。
+- repo: Kun-1319/FileTidy
+  stars: 0
+  title: FileTidy
+  icon: /assets/projects/filetidy/icon.svg
+  platform: Windows 10 / 11
+  language: C#
+  license: GPL-3.0-only
+  asset: FileTidy.exe
+  summary: 在本机预览文件，逐字节核对重复项。按自定义规则批量整理，移错了也能整批撤销。
+  screens:
+    - src: /assets/projects/filetidy/files.png
+      label: 文件列表
+      alt: FileTidy 显示文件大小、所在目录和建议整理到的文件夹
+    - src: /assets/projects/filetidy/preview.png
+      label: 重复文件
+      alt: 对比两个压缩包的内容，查看建议保留的原文件及路径
+    - src: /assets/projects/filetidy/rules.png
+      label: 分类规则
+      alt: 根据文件扩展名和关键词设置课程讲义、期末复习和实验录屏的分类规则
+    - src: /assets/projects/filetidy/dark-en.png
+      label: 深色模式
+      alt: FileTidy 的英文深色界面与底部玻璃导航栏

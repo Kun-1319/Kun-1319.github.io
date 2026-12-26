@@ -18,7 +18,7 @@
 #kun-vista .kf .kf-rail button:focus-visible{outline-offset:-3px;border-radius:38px}
 #kun-vista .kf .kf-rail button svg{width:clamp(19px,3.3cqw,22px);height:clamp(19px,3.3cqw,22px)}
 #kun-vista .kf .kf-rail button[aria-pressed=true]:after{position:absolute;content:"";bottom:5px;width:3px;height:3px;border-radius:50%;background:currentColor;opacity:calc(.7 * var(--mark,0))}
-#kun-vista .kf .kf-lens{--radius:clamp(17.5px,2.625cqw,22px);position:absolute;left:5px;top:50%;width:calc((100% - 10px) / 6);height:calc(2 * var(--radius));border-radius:56px;isolation:isolate;will-change:transform;pointer-events:none;box-shadow:inset 1px 1px 1px #fff8,inset -1px -1px 1px #ffffff60,inset 0 -5px 10px #ffffff18,0 5px 14px #0003;background:linear-gradient(147deg,#ffffff34,transparent 35%,#fff1 98%),#ffffff0c;overflow:hidden}
+#kun-vista .kf .kf-lens{--radius:clamp(17.5px,2.625cqw,22px);position:absolute;left:5px;top:50%;width:calc((100% - 10px) / var(--slots));height:calc(2 * var(--radius));border-radius:56px;isolation:isolate;will-change:transform;pointer-events:none;box-shadow:inset 1px 1px 1px #fff8,inset -1px -1px 1px #ffffff60,inset 0 -5px 10px #ffffff18,0 5px 14px #0003;background:linear-gradient(147deg,#ffffff34,transparent 35%,#fff1 98%),#ffffff0c;overflow:hidden}
 #kun-vista .kf .kf-lens:after{content:"";position:absolute;inset:0;border-radius:inherit;z-index:3;background:radial-gradient(ellipse 34% 7% at var(--shine,67%) 100%,#fffa,transparent),radial-gradient(ellipse 38% 8% at calc(100% - var(--shine,67%)) 0%,#fffc,transparent)}
 /* The colour pass follows the glyph, clipped to the last 4px of each rounded end. */
 #kun-vista .kf .kf-lens .refraction{
@@ -52,7 +52,7 @@
 #kun-vista .kf .tile .symbol{color:var(--cardtone)}
 #kun-vista .kf .tile:focus-visible{outline-offset:-4px}
 #kun-vista .kf .ripple{pointer-events:none}
-#kun-vista .kf .kf-lens .double{position:absolute;left:0;top:0;height:100%;width:600%;display:flex;align-items:center;color:white}
+#kun-vista .kf .kf-lens .double{position:absolute;left:0;top:0;height:100%;width:calc(100% * var(--slots));display:flex;align-items:center;color:white}
 #kun-vista .kf .double i{display:flex;align-items:center;justify-content:center;flex:1}
 #kun-vista .kf .double svg{height:clamp(19px,3.3cqw,22px);width:clamp(19px,3.3cqw,22px);transform:scale(1.18)}
 #kun-vista .kf .kf-rail .kf-lens{z-index:2}
@@ -130,3 +130,13 @@ html[data-color-wipe] #kun-vista .kf .shelf .tile{view-transition-name:none!impo
  #kun-vista .kf .kf-lens{--radius:18px}
 }
 @media(prefers-reduced-motion:reduce){.vista-ready .dock{transition:none}}
+
+/* The seventh cover has a separate layered print instead of the painted horizon. */
+.collection-card.project-cover,#kun-vista .tile.project-cover .project-art{background:#433c87 url('./projects/silk.svg') center/cover no-repeat;color:white}
+#kun-vista .kf .project-art{inset:0;container-type:size;isolation:isolate}
+#kun-vista .kf .project-art img{position:absolute;display:block;height:auto;max-height:none;margin:0;box-shadow:0 2cqw 6cqw -1cqw #07082d80,0 0 0 1px #fff4;will-change:transform}
+#kun-vista .kf .project-art .window-back{width:min(59%,64cqh);left:calc(58% - min(29.5%,32cqh));top:16%;border-radius:1.55cqw;transform:translate(calc(-1 * var(--fan-x)),calc(-1 * var(--fan-y))) rotate(calc(9deg + var(--fan-angle)))}
+#kun-vista .kf .project-art .window-front{width:min(62%,68cqh);left:calc(43% - min(31%,34cqh));top:20%;border-radius:1.6cqw;transform:translate(var(--fan-x),var(--fan-y)) rotate(calc(-6deg - var(--fan-angle)))}
+#kun-vista .kf .project-art .window-icon{width:min(15%,17cqh);left:calc(43% + min(23%,26cqh));top:45%;border-radius:27%;transform:translate(calc(1.6 * var(--fan-x)),calc(1.6 * var(--fan-y))) rotate(calc(9deg + var(--fan-angle)))}
+#kun-vista .kf .tile.project-cover .soft{background:linear-gradient(#110b4366,transparent 20% 48%,#0b09314a 61%,#100b39e3 96%)}
+#kun-vista .kf .kf-rail{width:min(94%,454px)}

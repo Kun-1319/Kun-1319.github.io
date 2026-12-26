@@ -13,7 +13,7 @@
   <main class="landing" id="main">
     <div class="landing-aura" aria-hidden="true"></div>
     <canvas id="swarm-canvas" aria-hidden="true"></canvas>
-    <header class="landing-header"><span class="brand"><span class="brand-mark" aria-hidden="true">k.</span><span>Kun / Journal</span></span><div class="landing-settings"><button class="swarm-pause" type="button" aria-pressed="false" hidden>暂停动效</button><button class="icon-button theme-toggle" aria-label="切换到浅色模式" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button></div></header>
+    <header class="landing-header"><span class="brand"><span class="brand-mark" aria-hidden="true">k.</span><span>Kun / Journal</span></span><div class="landing-settings"><a class="project-link project-mini" href="{{ '/projects/' | relative_url }}">My Projects</a><button class="swarm-pause" type="button" aria-pressed="false" hidden>暂停动效</button><button class="icon-button theme-toggle" aria-label="切换到浅色模式" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg></button></div></header>
     <div class="landing-content"><h1>CTF</h1><div class="landing-actions"><a class="button button-primary" href="{{ '/blog/' | relative_url }}">前往 Blog 主页 <span aria-hidden="true">↗</span></a><a class="button button-secondary" href="https://github.com/{{ site.github_username | escape }}">前往 GitHub <span aria-hidden="true">↗</span></a></div></div>
     <div class="landing-footer"><span>© {{ site.time | date: '%Y' }} {{ site.author | escape }}</span><span>信息安全 / CTF</span></div>
   </main>

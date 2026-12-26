@@ -1,0 +1,98 @@
+---
+layout: default
+---
+<section class="portfolio container" aria-labelledby="projects-title">
+  <header class="portfolio-head">
+    <h1 id="projects-title">My Projects <span>· 开源项目</span></h1>
+    {% if site.data.projects.size > 1 %}
+    <nav aria-label="项目索引">
+      {% for project in site.data.projects %}
+        <a href="#{{ project.repo | slugify }}">{{ project.title | default: project.repo | split: '/' | last | escape }}</a>
+      {% endfor %}
+    </nav>
+    {% endif %}
+  </header>
+  {% for project in site.data.projects %}
+    {% assign name = project.title | default: project.repo | split: '/' | last %}
+    {% assign slug = project.repo | slugify %}
+    {% assign github = 'https://github.com/' | append: project.repo %}
+    {% assign git_repo = site.github.public_repositories | where: 'full_name', project.repo | first %}
+    {% assign snapshot = git_repo.stargazers_count | default: project.stars %}
+    <article id="{{ slug }}" class="work-item{% unless project.screens.first %} work-text{% endunless %}" aria-labelledby="{{ slug }}-name">
+      <div class="work-info">
+        <div class="work-id">
+          {% if project.icon %}<img src="{{ project.icon | relative_url | escape }}" alt="" width="64" height="64">{% endif %}
+          <h2 id="{{ slug }}-name">{{ name | escape }}</h2>
+          <a class="work-stars" data-project-stars="{{ project.repo | escape }}" data-snapshot="{{ snapshot | escape }}" href="{{ github | escape }}/stargazers" aria-label="查看 {{ name | escape }} 的 GitHub Stars" target="_blank" rel="noopener noreferrer">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 3 6.65 7.25.78-5.4 5.02 1.49 7.1L12 18l-6.34 3.55 1.49-7.1-5.4-5.02L9 8.65Z"/></svg>
+            <span data-star-count>{{ snapshot | default: '—' | escape }}</span>
+          </a>
+        </div>
+        {% if project.platform or project.language or project.license %}
+          <div class="work-meta">
+            {% if project.platform %}<span>{{ project.platform | escape }}</span>{% endif %}
+            {% if project.language %}<span>{{ project.language | escape }}</span>{% endif %}
+            {% if project.license %}<span>{{ project.license | escape }}</span>{% endif %}
+          </div>
+        {% endif %}
+        <p class="work-description">{{ project.summary | escape }}</p>
+        <div class="work-actions">
+          {% if project.asset %}
+            <a class="work-download" href="{{ github | escape }}/releases/latest/download/{{ project.asset | uri_escape }}" aria-label="下载 {{ project.asset | escape }}">
+          {% else %}
+            <a class="work-download" href="{{ github | escape }}/archive/HEAD.zip" aria-label="下载 {{ name | escape }} 源码 ZIP">
+          {% endif %}
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+            {% if project.asset %}下载{% else %}下载源码{% endif %}
+          </a>
+          <a class="work-github" href="{{ github | escape }}" target="_blank" rel="noopener noreferrer" aria-label="{{ name | escape }} 的 GitHub 仓库">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" d="M12 1a11.2 11.2 0 0 0-3.54 21.84c.56.1.77-.23.77-.54v-2.09c-3.14.7-3.8-1.35-3.8-1.35-.51-1.3-1.25-1.64-1.25-1.64-1.01-.7.08-.68.08-.68 1.13.08 1.73 1.16 1.73 1.16.99 1.72 2.62 1.22 3.26.93.1-.73.4-1.22.72-1.5-2.51-.28-5.15-1.25-5.15-5.57 0-1.23.44-2.24 1.16-3.03-.12-.28-.5-1.43.11-2.98 0 0 .94-.3 3.09 1.16a10.79 10.79 0 0 1 5.64 0c2.15-1.46 3.1-1.16 3.1-1.16.61 1.55.22 2.7.1 2.98.72.79 1.16 1.8 1.16 3.03 0 4.33-2.64 5.28-5.16 5.56.41.35.77 1.03.77 2.09v3.09c0 .31.2.65.77.54A11.2 11.2 0 0 0 12 1Z"/></svg>
+            GitHub
+            <svg class="work-out" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg>
+          </a>
+        </div>
+        {% if project.asset %}
+        <a class="work-releases" href="{{ github | escape }}/releases" target="_blank" rel="noopener noreferrer">{{ project.asset | escape }} <span>·</span> 发行记录 ↗</a>
+        {% endif %}
+      </div>
+      {% if project.screens.first %}
+      <div class="showcase" role="group" aria-label="{{ name | escape }} 截图" data-showcase>
+        <div class="work-art">
+          <div class="work-wave" aria-hidden="true"></div>
+          <div class="work-slides">
+            {% for screen in project.screens %}
+            <a class="work-shot" href="{{ screen.src | relative_url | escape }}" data-label="{{ screen.label | escape }}" aria-label="放大{{ screen.label | escape }}" {% unless forloop.first %}hidden{% endunless %}>
+              <img alt="{{ screen.alt | default: screen.label | escape }}" src="{{ screen.src | relative_url | escape }}" draggable="false" decoding="async" {% unless forloop.first %}loading="lazy"{% endunless %}>
+            </a>
+            {% endfor %}
+          </div>
+          <span class="work-expand" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 4h6v6m0-6-6 6M4 14v6h6m-6 0 6-6"/></svg></span>
+        </div>
+        <div class="work-controls" hidden>
+          <button type="button" data-step="-1" aria-label="上一张截图"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg></button>
+          <div class="work-index">
+            {% for screen in project.screens %}
+            <button type="button" data-index="{{ forloop.index0 }}" aria-label="{{ screen.label | escape }}" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}"></button>
+            {% endfor %}
+          </div>
+          <button type="button" data-step="1" aria-label="下一张截图"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 5 7 7-7 7"/></svg></button>
+          <span class="work-caption" aria-live="polite" aria-atomic="true"></span>
+        </div>
+      </div>
+      {% endif %}
+    </article>
+  {% endfor %}
+</section>
+<dialog id="work-viewer" aria-label="项目截图">
+  <div class="viewer-top">
+    <span aria-live="polite"></span>
+    <button type="button" data-zoom aria-label="查看原图大小" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M6.75 10h6.5"/><path class="plus" d="M10 6.75v6.5"/></svg></button>
+    <button type="button" data-close aria-label="关闭截图" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+  </div>
+  <div class="viewer-photo"><img alt="" draggable="false"></div>
+  <div class="viewer-bottom">
+    <button type="button" data-step="-1" aria-label="上一张截图"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5-7 7 7 7"/></svg></button>
+    <span></span>
+    <button type="button" data-step="1" aria-label="下一张截图"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 5 7 7-7 7"/></svg></button>
+  </div>
+</dialog>

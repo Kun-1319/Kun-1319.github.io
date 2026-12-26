@@ -11,7 +11,8 @@ const glyphs=[
  'M12 2q1.2 8.8 10 10-8.8 1.2-10 10Q10.8 13.2 2 12 10.8 10.8 12 2zM18 4h4M20 2v4',
  'M14 2 4 14h7l-1 8L20 10h-7z',
  'M3 6a9 3.4 0 1 0 18 0 9 3.4 0 1 0-18 0v12a9 3.4 0 1 0 18 0V6M3 12a9 3.4 0 1 0 18 0',
- 'M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3M12 16V3M6 9l6-6 6 6'
+ 'M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3M12 16V3M6 9l6-6 6 6',
+ 'M2 7V5a2 2 0 0 1 2-2h5l3 3h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2zM2 9h20M8.5 12l-2 2 2 2m7-4 2 2-2 2M13 11.5l-2 5'
 ];
 const svg=k=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+(icons[k]||k)+'"/></svg>';
 function createHorizon(canvas){
@@ -245,9 +246,9 @@ function createMotes(canvas){
     ctx.restore()
   }
 }
-const tags=['CTFHub','Bugku','课外拓展','Pikachu','SQLi-Labs','Upload-Labs'];
-const warm=[[255,177,119],[105,220,204],[191,150,255],[255,157,72],[134,198,255],[255,133,159]];
-const wrap=n=>(n%6+6)%6,short=n=>wrap(n+3)-3;
+const tags=window.KunFilm?.tags||[],count=tags.length,projectSlot=tags.indexOf('My Projects');
+const warm=[[255,177,119],[105,220,204],[191,150,255],[255,157,72],[134,198,255],[255,133,159],[159,163,255]];
+const wrap=n=>(n%count+count)%count,short=n=>wrap(n+count/2)-count/2;
 const {min,max,round,floor,abs,sin,cos,exp}=Math;
 const clamp=(n,a=0,b=1)=>max(a,min(n,b)),mix=(a,b,u)=>a+(b-a)*u;
 const color=(palette,p)=>{
@@ -270,6 +271,7 @@ function mountGallery(el,config){
   const find=k=>el.querySelector('.'+k);
   const scene=find('kf-stage'),shelf=find('shelf'),dock=find('kf-rail'),lens=find('kf-lens');
   const live=find('voice');
+  dock.style.setProperty('--slots',String(count));
   const buttons=[],cards=[],tones=warm,controls={speed:100,amount:100,glass:100};
   const double=document.createElement('span');double.className='double';lens.append(double);
   const coords={x:0,y:0,hover:0},mouse={x:0,y:0,hover:0};
@@ -297,10 +299,13 @@ function mountGallery(el,config){
     }
     button.classList.add('tile');button.dataset.tag=i;
     button.style.setProperty('--cardtone','rgb('+warm[i].join(',')+')');
-    const ticks=Array.from({length:26},(_,j)=>j===i*5?'<i class="fill"></i>':'<i></i>').join('');
+    const ticks=Array.from({length:1+(count-1)*5},(_,j)=>j===i*5?'<i class="fill"></i>':'<i></i>').join('');
     button.innerHTML='<canvas class="tide" aria-hidden="true"></canvas><span class="soft"></span><span class="serial">0'+(i+1)+'</span><span class="symbol">'+svg(glyphs[i])+'</span><canvas class="dust" aria-hidden="true"></canvas><span class="notches" aria-hidden="true">'+ticks+'</span><span class="expand">'+svg('open')+'</span><span class="glaze"></span>';
     const tide=button.querySelector('.tide'),dust=button.querySelector('.dust');
-    if(!drawSky)drawSky=createHorizon(tide);
+    if(i===projectSlot){
+      button.classList.add('project-cover');
+      tide.replaceWith(document.getElementById('project-art').content.cloneNode(true));
+    }else if(!drawSky)drawSky=createHorizon(tide);
     const item={button,tide,dust,shine:button.querySelector('.glaze'),lift:0,stamp:-1,printed:false,word:createMotes(dust)};
     button.addEventListener('click',e=>{
       if(e.metaKey||e.altKey||e.ctrlKey||e.shiftKey)return;
@@ -336,7 +341,7 @@ function mountGallery(el,config){
       const {button,tide,dust}=item;
       button.style.width=cw+'px';button.style.height=ch+'px';
       button.style.setProperty('--tw',tw+'px');button.style.setProperty('--th',th+'px');
-      scaleCanvas(tide,cw,ch,min(1.8,dpr));
+      if(tide.isConnected)scaleCanvas(tide,cw,ch,min(1.8,dpr));
       scaleCanvas(dust,tw,th,max(1.65,dpr));
       item.printed=false
     }
@@ -427,7 +432,7 @@ function mountGallery(el,config){
 
   function dockCoord(e){
     const rect=dock.getBoundingClientRect();
-    return clamp((e.clientX-rect.left-5)*6/(rect.width-10)-.5,0,5)
+    return clamp((e.clientX-rect.left-5)*count/(rect.width-10)-.5,0,count-1)
   }
   dock.addEventListener('pointerdown',e=>{
     if(hold||drag||e.button!==0||e.isPrimary===false)return;
@@ -459,8 +464,8 @@ function mountGallery(el,config){
     lastSlider=slider;lastStretch=stretch;lastMagnify=magnify;lastActive=active;
     lens.style.transform='translate('+slider*100+'%,-50%) scale('+stretch+','+(1+magnify*.07)+')';
     lens.style.setProperty('--shine',(64+sin(slider*1.34)*22)+'%');
-    double.style.transform=fringe.style.transform='translateX('+(-slider*100/6)+'%)';
-    dock.style.setProperty('--x',(slider+.5)*100/6+'%');
+    double.style.transform=fringe.style.transform='translateX('+(-slider*100/count)+'%)';
+    dock.style.setProperty('--x',(slider+.5)*100/count+'%');
     dock.style.setProperty('--mark',String(clamp(abs(slider-active)*2)));
     buttons.forEach((b,i)=>{
       const d=i-slider,fold=clamp(1-abs(d));
@@ -516,7 +521,12 @@ function mountGallery(el,config){
       const u=i;
       const phase=t+u*1.67;
       const nx=depth*(x*.31+mx*l*.67),ny=depth*(y*.29+my*l*.55);
-      drawSky(item.tide,cw,ch,phase,u,nx,ny,clamp(energy+l*.55));
+      if(i===projectSlot){
+        const float=paused?0:sin(phase*.88)*.008;
+        s.setProperty('--fan-x',(nx*.022*cw).toFixed(2)+'px');
+        s.setProperty('--fan-y',((ny*.025+float)*ch).toFixed(2)+'px');
+        s.setProperty('--fan-angle',(l*4).toFixed(2)+'deg');
+      }else drawSky(item.tide,cw,ch,phase,u,nx,ny,clamp(energy+l*.55));
       if(main||item.lastMain||!item.printed||force){
         item.word(tw,th,t,tags[i],(mx+1)*cw*.5-tx,(my+1)*ch*.5-ty,l,energy*.63,paused||!main)
       }
@@ -630,7 +640,9 @@ if(links.length!==tags.length)return;
   let index=mini?0:film.channel,allPosts=false,first=true;
   function populate(){
     const cat=links[index], source=library[index];
-    const showLatest=allPosts||!source.length;
+    const portfolio=index===projectSlot;
+    const showLatest=portfolio||allPosts||!source.length;
+    subject.hidden=portfolio;
     if(subject.textContent!==cat.name)subject.textContent=cat.name;
     subject.setAttribute('aria-pressed',String(!showLatest));
     all.setAttribute('aria-pressed',String(showLatest));

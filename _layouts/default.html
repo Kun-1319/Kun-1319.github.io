@@ -9,9 +9,14 @@
   <meta name="description" content="{{ page.description | default: site.description | escape }}">
   <link rel="icon" href="{{ '/assets/favicon.svg' | relative_url }}" type="image/svg+xml">
   <script src="{{ '/assets/lens.js' | relative_url }}?v=clear1" defer></script>
+  {% if page.url == '/projects/' %}
+  <link rel="stylesheet" href="{{ '/assets/projects.css' | relative_url }}?v=p1">
+  <script src="{{ '/assets/project-stars.js' | relative_url }}?v=p1" defer></script>
+  <script src="{{ '/assets/projects.js' | relative_url }}?v=p1" defer></script>
+  {% endif %}
   {% if page.url == '/blog/' or page.category %}
-  <link rel="stylesheet" href="{{ '/assets/vista.css' | relative_url }}?v=clear1">
-  <script src="{{ '/assets/vista.js' | relative_url }}?v=clear1" defer></script>
+  <link rel="stylesheet" href="{{ '/assets/vista.css' | relative_url }}?v=projects1">
+  <script src="{{ '/assets/vista.js' | relative_url }}?v=projects1" defer></script>
   {% endif %}
 </head>
 <body>
@@ -22,6 +27,7 @@
       <div class="nav-links" id="nav-links">
         <a href="{{ '/blog/' | relative_url }}" {% if page.url == '/blog/' %}aria-current="page"{% endif %}>首页</a>
         <a href="{{ '/archive/' | relative_url }}" {% if page.url == '/archive/' %}aria-current="page"{% endif %}>文章</a>
+        <a href="{{ '/projects/' | relative_url }}" {% if page.url == '/projects/' %}aria-current="page"{% endif %}>My Projects</a>
         <a href="{{ '/bugku/' | relative_url }}" {% if page.url == '/bugku/' %}aria-current="page"{% endif %}>Bugku</a>
         <a href="{{ '/ctfhub/' | relative_url }}" {% if page.url == '/ctfhub/' %}aria-current="page"{% endif %}>CTFHub</a>
         <a href="{{ '/pikachu/' | relative_url }}" {% if page.url == '/pikachu/' %}aria-current="page"{% endif %}>pikachu</a>
@@ -31,6 +37,11 @@
         <a href="{{ '/tags/' | relative_url }}" {% if page.url == '/tags/' %}aria-current="page"{% endif %}>标签</a>
       </div>
       <div class="nav-actions">
+        {% if page.url == '/projects/' %}
+        <a class="project-link" href="{{ '/blog/' | relative_url }}"><span aria-hidden="true">←</span> Blog</a>
+        {% else %}
+        <a class="project-link project-mini" href="{{ '/projects/' | relative_url }}">My Projects</a>
+        {% endif %}
         {% if page.url == '/blog/' %}
         <button type="button" data-vista-pause class="icon-button" aria-label="暂停动效" hidden></button>
         <button type="button" data-vista-search class="icon-button" aria-label="搜索文章" aria-haspopup="dialog" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.3"/><path d="M16 16 21 21"/></svg></button>

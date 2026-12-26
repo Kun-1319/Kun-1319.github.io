@@ -151,6 +151,8 @@
     const rgb=palette.map(hex=>[1,3,5].map(j=>parseInt(hex.slice(j,j+2),16)));
     const glow=[],markers=[];
     let lastTint,lighting=0,lightX=0,lightY=0,pointBox;
+    const smallScreen=film&&window.matchMedia?.('(max-width:760px), (hover:none) and (pointer:coarse)');
+    let follow=false,glowAt=start,glowX=0,glowY=0;
     // Cross-fade cached washes without recolouring the article list during a swipe.
     if(film){
       const halo=document.createElement('span'),track=document.createElement('span');
@@ -208,18 +210,49 @@
         if(e.detail&&performance.now()<skipClick){e.preventDefault();e.stopImmediatePropagation()}
       },{capture:true});
     }
-    function tint(){
+    // Follow the unwrapped deck coordinate across the last/first seam. Move
+    // cached gradients, not their stops, and let the light settle independently.
+    function moveGlow(dt){
+      const drag=touched?.slid?touched:null;
+      const x=drag?limit((drag.x-drag.center)*.36,-deckWidth*.16,deckWidth*.16):0;
+      const y=drag?limit((drag.lastY-drag.y)*.22,-12,12):0;
+      const followBy=dt?1-Math.exp(-dt*(drag?26:18)):1;
+      glowX+=(x-glowX)*followBy;
+      glowY+=(y-glowY)*followBy;
+      glowAt+=(at-glowAt)*(dt?1-Math.exp(-dt*36):1);
+      if(Math.abs(glowX-x)<.08)glowX=x;
+      if(Math.abs(glowY-y)<.08)glowY=y;
+      if(Math.abs(glowAt-at)<.0005)glowAt=at;
+      const left=Math.floor(glowAt),t=glowAt-left;
+      const a=mod(left,n),b=mod(left+1,n);
+      const spread=Math.min(step*.6,deckWidth*.34);
+      const scale=1+.18*4*t*(1-t);
+      const mix=t*(.5+.5*t*(3-2*t));
+      for(let i=0;i<n;i++){
+        const weight=i===a?1-mix:i===b?mix:0;
+        const layer=glow[i];
+        if(!weight&&layer.style.opacity==='0')continue;
+        const shift=glowX+(i===a?-t:1-t)*spread;
+        layer.style.transform=weight&&(shift||glowY||t)
+          ?'translate3d('+shift.toFixed(2)+'px,'+glowY.toFixed(2)+'px,0) scaleX('+scale.toFixed(3)+')':'';
+        layer.style.opacity=weight.toFixed(4);
+      }
+      return glowAt!==at||glowX!==x||glowY!==y;
+    }
+    function tint(dt){
+      const settling=follow&&moveGlow(dt);
       const pos=mod(scrub?.slid?goal:reduce?active:at,n),floor=Math.floor(pos),t=pos-floor;
-      if(lastTint===pos)return;
+      if(lastTint===pos)return settling;
       lastTint=pos;
       const right=(floor+1)%n;
       for(let i=0;i<n;i++){
         const weight=i===floor?1-t:i===right?t:0;
-        glow[i].style.opacity=weight.toFixed(3);
+        if(!follow)glow[i].style.opacity=weight.toFixed(3);
         markers[i].style.setProperty('--proximity',weight.toFixed(3));
       }
       const [r,g,b]=rgb[floor].map((v,k)=>Math.round(v+(rgb[right][k]-v)*t));
       window.dispatchEvent(new window.CustomEvent('kun:tint',{detail:{r,g,b}}));
+      return settling;
     }
     // Sample the hit area once at pickup. The artwork moves independently of the link.
     function shine(e,begin=false){
@@ -284,7 +317,7 @@
       return {card,canvas,ready:false};
     });
     const offset=i=>mod(i-at+n*.5,n)-n*.5;
-    function draw(){
+    function draw(dt){
       const small=deckWidth<720;
       // Don't rebuild the article list as a finger crosses and recrosses the midpoint.
       const current=film&&(touched?.slid||scrub?.slid) ? active : mod(Math.round(aiming?goal:at),n);
@@ -301,7 +334,6 @@
         });
         if(keyboard && deck.contains(document.activeElement))slots[current].card.focus({preventScroll:true});
       }
-      if(film)tint();
       slots.forEach(({card,canvas,ready},i)=>{
         const picked=front?.card===card;
         const dx=picked&&touched ? front.origin-at : offset(i),d=Math.abs(dx);
@@ -332,6 +364,7 @@
         if(film)card.style.setProperty('--pan',limit(dx,-1.35,1.35).toFixed(3));
         else card.style.setProperty('--sheen', (18+limit(dx,-2,2)*34)+'%');
       });
+      return film&&tint(dt);
     }
     function frame(now){
       raf=0;
@@ -360,8 +393,8 @@
           if(p===1)front=null;
         }
       }
-      draw();
-      if((!touched&&at!==goal)||(front&&(!touched||front.height<1||front.shift)))raf=requestAnimationFrame(frame);
+      const settling=draw(dt);
+      if(settling||(!touched&&at!==goal)||(front&&(!touched||front.height<1||front.shift)))raf=requestAnimationFrame(frame);
     }
     function wake(){if(!raf){last=performance.now();raf=requestAnimationFrame(frame)}}
     function goto(i){
@@ -372,6 +405,11 @@
     function resize(){
       deckWidth=deck.clientWidth;cardWidth=slots[0].card.offsetWidth;
       if(!deckWidth||!cardWidth)return;
+      const enabled=film&&!reduce&&!mini&&(smallScreen?.matches??deckWidth<=760);
+      if(follow!==enabled){
+        follow=enabled;lastTint=undefined;
+        if(!follow)for(const layer of glow)layer.style.transform='';
+      }
       const spacing=deckWidth<720?.78:.755;
       step=cardWidth*spacing;draw();
     }
@@ -399,6 +437,10 @@
       blockUntil=0;keyboard=false;
       clearTimeout(wheelStop);
       touched={id:e.pointerId,start:e.clientX,y:e.clientY,x:e.clientX,stamp:e.timeStamp,from:at,slid:false};
+      if(film){
+        touched.center=deck.getBoundingClientRect().left+deckWidth/2;
+        touched.lastY=e.clientY;
+      }
       velocity=0;
       if(film){
         const card=e.target.closest('.kb-print');
@@ -429,7 +471,7 @@
       const weight=film?1-Math.exp(-dt/26):.55;
       velocity+=(speed-velocity)*weight;
       if(film)shine(e);
-      t.stamp=e.timeStamp;t.x=e.clientX;wake();
+      t.stamp=e.timeStamp;t.x=e.clientX;t.lastY=e.clientY;wake();
     });
     function end(e){
       const t=touched;if(!t||e.pointerId!==t.id)return;touched=null;delete deck.dataset.drag;

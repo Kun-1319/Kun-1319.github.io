@@ -874,8 +874,10 @@ html.kun-viewing{overflow:hidden;overscroll-behavior:none}
     [data-look=strip] :is(.custom-stage,.kb-gallery){overflow:visible}
   }
   /* Both ellipses fade to zero inside the layer, even without a mask. */
-  [data-look=strip] .kb-halo{inset:-57% 0 -27%;-webkit-mask-image:none;mask-image:none}
+  [data-look=strip] .kb-halo{inset:-57% 0 -27%;-webkit-mask-image:none;mask-image:none;isolation:isolate}
   [data-look=strip] .kb-halo>i{
+    /* Keep the two reflections equally bright regardless of stacking order. */
+    mix-blend-mode:plus-lighter;
     --falloff:currentColor,transparent;
     background:radial-gradient(ellipse 49% 44% at 50% 52%,var(--falloff)),
       radial-gradient(ellipse 42% 27% at 50% 67%,var(--falloff));

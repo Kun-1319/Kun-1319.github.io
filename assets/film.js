@@ -144,7 +144,7 @@
     if(!a||e.defaultPrevented||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||a.target==='_blank')return;
     if(!home||a.origin!==location.origin)return;
     remember();
-    if(!motion()||!a.matches('.kb-print[aria-current=true]'))return;
+    if(!motion()||!a.matches('.kb-print[aria-current=true], #kun-vista .tile[aria-current=true]'))return;
     const b=(a.querySelector('.kb-face')||a).getBoundingClientRect();
     save('kun-journey',JSON.stringify({to:a.pathname,x:b.left,y:b.top,w:b.width,h:b.height,stamp:Date.now()}));
   });

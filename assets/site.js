@@ -11,11 +11,32 @@
   };
   if (themeButton) {
     themeButton.hidden = false;
-    themeButton.addEventListener('click', () => {
+    const switchTheme = () => {
       const theme = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
       document.documentElement.dataset.theme = theme;
       try { localStorage.setItem('kun-film-theme', theme); } catch {}
       updateTheme();
+    };
+    let changing=false;
+    themeButton.addEventListener('click', () => {
+      const root=document.documentElement;
+      if(changing)return;
+      if(root.dataset.look!=='strip'||!document.startViewTransition||window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+        switchTheme();return;
+      }
+      const rect=themeButton.getBoundingClientRect();
+      const x=Math.round(rect.left+rect.width*.5),y=Math.round(rect.top+rect.height*.5);
+      const radius=Math.ceil(Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y)));
+      changing=true;
+      root.setAttribute('data-color-wipe','');
+      root.style.setProperty('--wipe-x',x+'px');
+      root.style.setProperty('--wipe-y',y+'px');
+      root.style.setProperty('--wipe-radius',radius+'px');
+      const stop=()=>{changing=false;root.removeAttribute('data-color-wipe')};
+      try{
+        const transition=document.startViewTransition(switchTheme);
+        transition.finished.then(stop,stop);
+      }catch{stop();switchTheme()}
     });
     updateTheme();
     window.addEventListener('pageshow', event => {
@@ -100,7 +121,7 @@
       if (event.key === 'ArrowUp' && current <= 0) input.focus();
       else visible[Math.max(0, Math.min(visible.length - 1, current + (event.key === 'ArrowDown' ? 1 : -1)))]?.focus();
     });
-    document.addEventListener('keydown', event => { if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') { event.preventDefault(); if (!dialog.open) searchOpen.click(); } });
+    document.addEventListener('keydown', event => { if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k' && !document.querySelector('dialog[open]')) { event.preventDefault(); searchOpen.click(); } });
   }
   const archive = document.querySelector('[data-archive]');
   if (archive) {

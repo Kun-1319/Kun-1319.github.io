@@ -146,10 +146,102 @@
     let at=start,goal=start,velocity=0,step=1,touched=null,raf=0,last=0,active=-1,blockUntil=0,wheelStop=0;
     let deckWidth=0,cardWidth=0,keyboard=false;
     const film=document.documentElement.dataset.look==='strip';
-    let raised=null,front=null;
+    let raised=null,front=null,aiming=false,scrub=null;
+    const palette=window.KunFilm?.inks||colors;
+    const rgb=palette.map(hex=>[1,3,5].map(j=>parseInt(hex.slice(j,j+2),16)));
+    const glow=[],markers=[];
+    let lastTint,lighting=0,lightX=0,lightY=0,pointBox;
+    // Cross-fade cached washes without recolouring the article list during a swipe.
+    if(film){
+      const halo=document.createElement('span'),track=document.createElement('span');
+      halo.className='kb-halo';track.className='kb-ruler';
+      halo.setAttribute('aria-hidden','true');
+      elm.prepend(halo);
+      counter.before(track);
+      links.forEach(({name},i)=>{
+        const wash=document.createElement('i');
+        wash.style.color=palette[i];halo.append(wash);glow.push(wash);
+        const b=document.createElement('button');
+        b.type='button';b.setAttribute('aria-label','选择 '+name);
+        b.style.setProperty('--swatch',palette[i]);
+        on(b,'click',()=>{keyboard=false;goto(at+offset(i))});
+        track.append(b);markers.push(b);
+      });
+      // Slide along the six stops to audition the entire strip. Browsing stays
+      // separate from navigating into a print and from vertical page scrolling.
+      let skipClick=0;
+      on(track,'pointerdown',e=>{
+        if(!e.isPrimary||e.button!==0||scrub||touched)return;
+        const box=track.getBoundingClientRect();
+        if(!box.width)return;
+        skipClick=0;keyboard=false;
+        const unit=box.width/n,start=(e.clientX-box.left)/unit-.5;
+        const first=limit(Math.round(start),0,n-1);
+        scrub={id:e.pointerId,box,unit,x:e.clientX,y:e.clientY,
+          base:Math.round(at+offset(first))-first,from:Math.round(goal),slid:false};
+      });
+      on(track,'pointermove',e=>{
+        const s=scrub;if(!s||s.id!==e.pointerId)return;
+        if(!s.slid){
+          const dx=Math.abs(s.x-e.clientX);
+          if(dx<5||dx<Math.abs(e.clientY-s.y))return;
+          track.setPointerCapture(s.id);
+          clearTimeout(wheelStop);liftCard(null);front=null;
+          s.slid=true;track.dataset.sliding='';
+        }
+        const position=s.base+limit((e.clientX-s.box.left)/s.unit-.5,0,n-1);
+        goal=reduce?Math.round(position):position;
+        velocity=0;aiming=false;
+        if(reduce){at=goal;draw()}else wake();
+      });
+      const finishScrub=e=>{
+        if(!scrub||(e.pointerId!=null&&scrub.id!==e.pointerId))return;
+        const s=scrub;scrub=null;
+        if(!s.slid)return;
+        delete track.dataset.sliding;
+        skipClick=performance.now()+400;
+        goto(e.type==='pointerup'?goal:s.from);
+      };
+      for(const key of ['pointerup','pointercancel','blur','pagehide'])on(window,key,finishScrub);
+      on(track,'lostpointercapture',e=>{if(e.target===track)finishScrub(e)});
+      on(track,'click',e=>{
+        if(e.detail&&performance.now()<skipClick){e.preventDefault();e.stopImmediatePropagation()}
+      },{capture:true});
+    }
+    function tint(){
+      const pos=mod(scrub?.slid?goal:reduce?active:at,n),floor=Math.floor(pos),t=pos-floor;
+      if(lastTint===pos)return;
+      lastTint=pos;
+      const right=(floor+1)%n;
+      for(let i=0;i<n;i++){
+        const weight=i===floor?1-t:i===right?t:0;
+        glow[i].style.opacity=weight.toFixed(3);
+        markers[i].style.setProperty('--proximity',weight.toFixed(3));
+      }
+      const [r,g,b]=rgb[floor].map((v,k)=>Math.round(v+(rgb[right][k]-v)*t));
+      window.dispatchEvent(new window.CustomEvent('kun:tint',{detail:{r,g,b}}));
+    }
+    // Sample the hit area once at pickup. The artwork moves independently of the link.
+    function shine(e,begin=false){
+      if(!raised||reduce||mini)return;
+      if(begin||!pointBox)pointBox=raised.getBoundingClientRect();
+      if(!pointBox.width||!pointBox.height)return;
+      const travel=touched?.slid ? e.clientX-touched.start : 0;
+      lightX=limit((e.clientX-pointBox.left-travel)/pointBox.width*2-1+.28*travel/step-.038*velocity,-1,1);
+      lightY=limit((e.clientY-pointBox.top)/pointBox.height*2-1,-1,1);
+      if(!lighting)lighting=requestAnimationFrame(()=>{
+        lighting=0;
+        if(!raised)return;
+        raised.style.setProperty('--px',lightX.toFixed(3));
+        raised.style.setProperty('--py',lightY.toFixed(3));
+      });
+    }
     function liftCard(card){
       if(raised===card)return;
       raised?.removeAttribute('data-raised');
+      raised?.style.removeProperty('--px');
+      raised?.style.removeProperty('--py');
+      pointBox=null;
       raised=card;
       raised?.setAttribute('data-raised','');
     }
@@ -167,9 +259,16 @@
         const face=document.createElement('span');
         face.className='kb-face';
         face.append(...card.childNodes);
+        const shineLayer=document.createElement('i');
+        shineLayer.className='kb-foil';
+        shineLayer.setAttribute('aria-hidden','true');
+        face.append(shineLayer);
         card.append(face);
         on(card,'pointerenter',e=>{
-          if(e.pointerType==='mouse'&&!e.buttons&&!touched)liftCard(card);
+          if(e.pointerType==='mouse'&&!e.buttons&&!touched){liftCard(card);shine(e,true)}
+        });
+        on(card,'pointermove',e=>{
+          if(!touched&&e.pointerType==='mouse'&&raised===card)shine(e);
         });
         on(card,'pointerleave',e=>{
           if(e.pointerType==='mouse'&&!touched&&raised===card)liftCard(null);
@@ -188,7 +287,7 @@
     function draw(){
       const small=deckWidth<720;
       // Don't rebuild the article list as a finger crosses and recrosses the midpoint.
-      const current=film&&touched?.slid ? active : mod(Math.round(front?.snapping?goal:at),n);
+      const current=film&&(touched?.slid||scrub?.slid) ? active : mod(Math.round(aiming?goal:at),n);
       if(active!==current){
         active=current;
         counter.innerHTML='<b>'+two(current+1)+'</b>　/　'+two(n);
@@ -197,10 +296,12 @@
         if(onPick)onPick(current,colors[current]);
         slots.forEach(({card},i)=>{
           card.setAttribute('aria-current',String(i===current));
+          if(film)markers[i].setAttribute('aria-pressed',String(i===current));
           card.tabIndex=i===current?0:-1;
         });
         if(keyboard && deck.contains(document.activeElement))slots[current].card.focus({preventScroll:true});
       }
+      if(film)tint();
       slots.forEach(({card,canvas,ready},i)=>{
         const picked=front?.card===card;
         const dx=picked&&touched ? front.origin-at : offset(i),d=Math.abs(dx);
@@ -228,14 +329,15 @@
         card.style.zIndex=picked&&front.drop<.5?'120':String(Math.round(100-d*20));
         card.style.opacity=String(opacity);
         card.style.pointerEvents=opacity>.25?'auto':'none';
-        card.style.setProperty('--sheen', (18+limit(dx,-2,2)*34)+'%');
+        if(film)card.style.setProperty('--pan',limit(dx,-1.35,1.35).toFixed(3));
+        else card.style.setProperty('--sheen', (18+limit(dx,-2,2)*34)+'%');
       });
     }
     function frame(now){
       raf=0;
       const dt=limit((now-last)/1000,.001,.033);last=now;
       if(!touched){
-        const f=film?19:16,delta=at-goal,damp=Math.exp(-f*dt),v=velocity+f*delta;
+        const f=scrub?.slid?35:film?19:16,delta=at-goal,damp=Math.exp(-f*dt),v=velocity+f*delta;
         at=goal+(delta+v*dt)*damp;
         velocity=(velocity-f*v*dt)*damp;
         if(Math.abs(goal-at)<.0005 && Math.abs(velocity)<.005) {at=goal;velocity=0}
@@ -263,6 +365,7 @@
     }
     function wake(){if(!raf){last=performance.now();raf=requestAnimationFrame(frame)}}
     function goto(i){
+      aiming=film;
       goal=Math.round(i);
       if(reduce){at=goal;velocity=0;draw()}else wake();
     }
@@ -291,7 +394,8 @@
     });
     on(deck,'focusout',e=>{if(!deck.contains(e.relatedTarget))keyboard=false});
     on(deck,'pointerdown',e=>{
-      if(e.button!==0||!e.isPrimary||touched)return;
+      if(e.button!==0||!e.isPrimary||touched||scrub)return;
+      aiming=false;
       blockUntil=0;keyboard=false;
       clearTimeout(wheelStop);
       touched={id:e.pointerId,start:e.clientX,y:e.clientY,x:e.clientX,stamp:e.timeStamp,from:at,slid:false};
@@ -308,6 +412,7 @@
           front={card,origin:Math.round(at+offset(i)),height:reduce?1:(previous?.height??0),
             shift,catchShift:shift,catchTime:0,drop:0,side:0};
           card.style.zIndex='120';
+          shine(e,true);
         }
         wake();
       }
@@ -323,6 +428,7 @@
       const speed=limit((t.x-e.clientX)/step*1000/dt,-8,8);
       const weight=film?1-Math.exp(-dt/26):.55;
       velocity+=(speed-velocity)*weight;
+      if(film)shine(e);
       t.stamp=e.timeStamp;t.x=e.clientX;wake();
     });
     function end(e){
@@ -342,10 +448,7 @@
         else if(film)velocity*=Math.exp(-Math.max(0,e.timeStamp-t.stamp-12)/35);
         const projected=at+limit(velocity*.095,-.49,.49);
         goto(Math.abs(at-t.from)<1.34?limit(projected,Math.round(t.from)-1,Math.round(t.from)+1):projected);
-        if(front){
-          front.snapping=true;
-          if(Math.abs(front.origin-goal)===1)front.side=front.origin-goal;
-        }
+        if(front&&Math.abs(front.origin-goal)===1)front.side=front.origin-goal;
       } else if(at!==goal||goal!==Math.round(goal))goto(goal);
     }
     on(window,'pointerup',end);on(window,'pointercancel',end);
@@ -360,10 +463,11 @@
       on(document,'visibilitychange',()=>{if(document.hidden)cancel()});
     }
     on(deck,'wheel',e=>{
-      if(e.ctrlKey||touched||Math.abs(e.deltaX)<=Math.abs(e.deltaY))return;
+      if(e.ctrlKey||touched||scrub||Math.abs(e.deltaX)<=Math.abs(e.deltaY))return;
+      aiming=false;
       e.preventDefault();at+=limit(e.deltaX/step,-.55,.55);goal=at;velocity=0;
       clearTimeout(wheelStop);wheelStop=setTimeout(()=>goto(at),106);wake();
     },{passive:false});
-    return ()=>{events.abort();observer.disconnect();cancelAnimationFrame(raf);clearTimeout(wheelStop);elm.remove()};
+    return ()=>{events.abort();observer.disconnect();cancelAnimationFrame(raf);cancelAnimationFrame(lighting);clearTimeout(wheelStop);elm.remove()};
   };
 })();

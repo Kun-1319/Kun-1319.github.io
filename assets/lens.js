@@ -8,10 +8,12 @@
   const buttons = Array.from(rail.querySelectorAll('a'));
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const dialog = document.querySelector('.search-dialog');
+  const reading = !!document.querySelector('.post-content');
   const sections = ['main','collections','about'].map(key => document.getElementById(key));
   const source = document.createElement('canvas'), off = source.getContext('2d',{willReadFrequently:true});
   const clamp = (x,min,max) => Math.min(max, Math.max(min,x));
   let glass=false, previewing=false;
+  let expansion=0, scrollAnchor=window.scrollY;
   let current = 0, target = 0, x = 0, v = 0, lift = 0, stretch = 0, last = 0, task = 0;
   let held = false, drag = false, pid = null, start = 0, origin = 0, left = 0, ratio = 1, lastMove = 0, dx = 0;
   let step = 0, rx = 0, ry = 0, pixels, map, frame, light, suppress = 0, intended = null;
@@ -23,7 +25,8 @@
     bounds=null;
     glass=document.documentElement.dataset.look==='strip';
     previewing=false;
-    lift=stretch=dx=0;
+    lift=stretch=expansion=dx=0;
+    if(reading&&!glass)dock.removeAttribute('data-reading');
     rail.style.removeProperty('--cap');
     lens.style.removeProperty('--lift');
     step = rail.clientWidth/buttons.length;
@@ -58,9 +61,10 @@
           const px=u*rx,py=w*ry,axis=clamp(px,ry-rx,rx-ry);
           const nx=(px-axis)/ry,ny=w,r=Math.hypot(nx,ny);
           if(r>1)continue;
-          const rim=clamp((r-.57)/.43,0,1), band=Math.sin(rim*Math.PI);
-          const bend=ry*(.15*rim+.19*band*band);
-          const split=.035+.87*band*band+.45*rim;
+          const rim=clamp((r-.54)/.46,0,1), band=Math.sin(rim*Math.PI);
+          // Bend rays back just before the lip, separating their colour at the fold.
+          const bend=ry*(.12*rim+.25*band*band);
+          const split=.025+.96*band*band+.52*rim;
           map.push((j*width+i)*4,(px*.89+nx*bend)*s,(py*.89+ny*bend)*s,nx*split*s,ny*split*s);
           continue;
         }
@@ -83,6 +87,11 @@
     const data=frame.data, w=source.width, h=source.height;
     const px=s*(pad+x),py=h/2;
     const aberration=1+lift*.75+stretch*1.8;
+    if(glass){
+      // The centre stays optically clear. Increase magnification with pressure.
+      const focus=1-.112*lift-.185*stretch;
+      sx*=focus;sy*=focus;
+    }
     for (let i=0; i<map.length; i+=5) {
       const idx=map[i],a=px+map[i+1]*sx, b=py+map[i+2]*sy;
       const ux=map[i+3]*aberration,uy=map[i+4]*aberration;
@@ -111,16 +120,17 @@
   }
   function paint(){
     const room=clamp(Math.min(x,step*4-x)/step-.5,0,1);
-    const sx=glass ? .856+.144*lift+stretch*.66 : 1+(lift*.062+stretch)*(.26+.74*room);
-    const sy=glass ? .77+.23*lift-stretch*.19 : 1;
+    const sx=glass ? .866+.134*lift+stretch*(.52+.38*room) : 1+(lift*.062+stretch)*(.26+.74*room);
+    const sy=glass ? .812+.188*lift-stretch*.35 : 1;
     const pan=x/(step*4)-.5;
     lens.style.transform='translate3d('+(x-rx)+'px,-50%,0) scale('+sx+','+sy+')';
     if(glass){
       lens.style.setProperty('--lift',lift.toFixed(3));
+      lens.style.setProperty('--glint',(45+pan*44+dx*3.5).toFixed(1)+'%');
       rail.style.setProperty('--cap',ry*sx+'px');
     }
     rail.style.setProperty('--lx',x+'px');
-    rail.style.setProperty('--rx',rx*sx+'px');rail.style.setProperty('--ry',ry+'px');
+    rail.style.setProperty('--rx',rx*sx+'px');rail.style.setProperty('--ry',ry*sy+'px');
     lens.style.setProperty('--shine',(pan*115+dx*5+9)+'deg');
     lens.style.setProperty('--power',String(.76+lift*.24));
     refract(sx,sy);
@@ -129,7 +139,7 @@
     task=0;
     const dt=clamp((now-last)/1000,.001,.034);last=now;
     const raised=Number(held||previewing);
-    if(reduced.matches){x=target;lift=glass?raised:0;stretch=0;v=0;dx=0}
+    if(reduced.matches){x=target;lift=glass?raised:0;stretch=expansion=0;v=0;dx=0}
     else {
       if(drag){x=target;v=0}
       else {
@@ -140,11 +150,22 @@
         }
       }
       lift+=(raised-lift)*(1-Math.exp(-dt*(glass&&!raised?15:22)));
-      dx*=Math.exp(-dt*12);
-      stretch+=(Math.min(.18,Math.abs(dx)*.042+Math.abs(v)*.000048)-stretch)*(1-Math.exp(-dt*31));
+      if(glass){
+        // Spring only the silhouette. A dragged lens stays centred on the finger.
+        const pull=Math.min(.19,Math.abs(dx)*.066+Math.abs(v)*.000071);
+        for(let t=dt;t>0;t-=1/180){
+          const h=Math.min(t,1/180);
+          expansion+=((pull-stretch)*1480-expansion*44)*h;
+          stretch+=expansion*h;
+        }
+        dx*=Math.exp(-dt*17);
+      }else{
+        dx*=Math.exp(-dt*12);
+        stretch+=(Math.min(.18,Math.abs(dx)*.042+Math.abs(v)*.000048)-stretch)*(1-Math.exp(-dt*31));
+      }
     }
-    const settled = Math.abs(v)<.2&&Math.abs(x-target)<.04&&Math.abs(lift-raised)<.002&&Math.abs(dx)<.002&&stretch<.001;
-    if(settled){x=target;v=0;stretch=0;lift=raised}
+    const settled = Math.abs(v)<.2&&Math.abs(x-target)<.04&&Math.abs(lift-raised)<.002&&Math.abs(dx)<.002&&Math.abs(stretch)<.001&&Math.abs(expansion)<.04;
+    if(settled){x=target;v=0;stretch=expansion=0;lift=raised}
     paint();
     if(!reduced.matches&&!settled) wake();
   }
@@ -156,6 +177,15 @@
   }
   function sync(){
     if(pid!==null)return;
+    if(glass&&reading){
+      const y=Math.max(0,window.scrollY), delta=y-scrollAnchor;
+      if(y<88||Math.abs(delta)>=12){
+        if(!previewing&&!dialog?.open){
+          dock.toggleAttribute('data-reading',y>112 && delta>0 && !dock.matches(':focus-within'));
+        }
+        scrollAnchor=y;
+      }
+    }
     let next=sections[1]?0:1;
     if (dialog?.open) next=2;
     else if (sections[2] && window.scrollY>1 && sections[2].getBoundingClientRect().bottom<=innerHeight+4) next=3;
@@ -207,6 +237,9 @@
   });
   dock.addEventListener('pointerleave',e=>{
     if(glass&&e.pointerType==='mouse'&&pid===null)restore();
+  });
+  if(reading)dock.addEventListener('focusin',e=>{
+    if(glass&&pid===null&&e.target.matches(':focus-visible'))dock.removeAttribute('data-reading');
   });
   dock.addEventListener('pointerdown',e=>{
     if(!glass||!e.isPrimary||e.button!==0||pid!==null||modified(e))return;
